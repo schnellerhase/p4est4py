@@ -45,4 +45,13 @@ foreach(module IN ITEMS p4est p8est)
     PROPERTIES OUTPUT_NAME ${module} INSTALL_RPATH_USE_LINK_PATH ON
   )
   install(TARGETS ${target} LIBRARY DESTINATION p4est4py)
+
+  nanobind_add_stub(
+    ${target}_stub
+    MODULE ${module}
+    PYTHON_PATH $<TARGET_FILE_DIR:${target}>
+    DEPENDS ${target}
+    OUTPUT ${module}.pyi
+  )
+  install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${module}.pyi DESTINATION p4est4py)
 endforeach()
