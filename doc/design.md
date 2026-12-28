@@ -1,0 +1,21 @@
+# Design
+
+This page is for those who want to judge or extend the bindings.
+
+## 2D and 3D
+
+The sources are compiled twice. They use the names for 2D, and for the second module `P4_TO_P8` is defined, so that the header
+`p4est_to_p8est.h` replaces them by those for 3D. This is how p4est itself makes p8est. What exists only in 3D, for example edges,
+is between `#ifdef P4_TO_P8` and `#endif`.
+
+| File in `cpp/`               | Contents                                    |
+| ---------------------------- | ------------------------------------------- |
+| `bindings.h`                 | the headers of p4est, for 2D or for 3D      |
+| `module.cpp`                 | the module                                  |
+| `mpi_comm.h`, `mpi_comm.cpp` | check that mpi4py uses the same MPI library |
+
+## Process-wide settings
+
+The import changes one setting of the whole process, so it can affect other libraries: the log threshold of libsc is set to
+errors, because p4est otherwise prints what it does to stdout. libsc sets the log file and the handler in the same call, they
+get their default values. The leak warnings of nanobind are switched off only for p4est4py, except in a debug build.

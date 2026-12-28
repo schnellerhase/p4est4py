@@ -34,11 +34,94 @@ jobs:
       - run: npx prettier --check --plugin prettier-plugin-toml .
       - run: typos
 
+  test:
+    name: test (p4est ${{ matrix.p4est }} ${{ matrix.p4est-build-type }}, ${{ matrix.cxx }}, ${{ matrix.mpi }}, python ${{ matrix.python }}, ${{ matrix.os }})
+    needs: format
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        p4est: [v2.8.8]
+        p4est-build-type: [Release]
+        cxx:
+          [g++-13, g++-14, g++-15, g++-16, clang++-20, clang++-21, clang++-22]
+        mpi: [openmpi]
+        python: ["3.14"]
+        os: [ubuntu-26.04]
+        include:
+          # Oldest p4est
+          - p4est: v2.8.7
+            p4est-build-type: Release
+            cxx: g++-15
+            mpi: openmpi
+            python: "3.14"
+            os: ubuntu-26.04
+          # MPICH, oldest Python, assertions of p4est
+          - p4est: v2.8.8
+            p4est-build-type: Debug
+            cxx: g++-15
+            mpi: mpich
+            python: "3.11"
+            os: ubuntu-26.04
+          # arm64, newest Python, assertions of p4est
+          - p4est: v2.8.8
+            p4est-build-type: Debug
+            cxx: g++-15
+            mpi: openmpi
+            python: "3.15"
+            os: ubuntu-26.04-arm
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # All others are part of the runner image.
+      - if: matrix.cxx == 'g++-16'
+        run: sudo apt-get update && sudo apt-get install --yes g++-16
+      # gfortran keeps libopenmpi-dev from installing gfortran-16.
+      - name: Install MPI
+        env:
+          MPI: ${{ matrix.mpi }}
+        run: |
+          case "$MPI" in
+            openmpi) packages=(gfortran libopenmpi-dev openmpi-bin) ;;
+            mpich) packages=(libmpich-dev mpich) ;;
+          esac
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends zlib1g-dev "${packages[@]}"
+      - name: Install p4est
+        working-directory: ${{ runner.temp }}
+        env:
+          BUILD_TYPE: ${{ matrix.p4est-build-type }}
+          TAG: ${{ matrix.p4est }}
+        run: |
+          git clone --depth 1 --branch "$TAG" --recurse-submodules https://github.com/cburstedde/p4est.git
+          cmake -G Ninja -S p4est -B p4est-build \
+            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DBUILD_SHARED_LIBS=ON \
+            -DP4EST_BUILD_EXAMPLES=OFF \
+            -DP4EST_BUILD_TESTING=OFF \
+            -DSC_BUILD_EXAMPLES=OFF \
+            -DSC_BUILD_TESTING=OFF \
+            -DSC_ENABLE_MPI=ON
+          cmake --build p4est-build
+          sudo cmake --install p4est-build
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: >
+          pip install --verbose --group test .
+          --config-settings cmake.define.CMAKE_COMPILE_WARNING_AS_ERROR=ON
+      - run: pytest
+      - run: timeout 600 mpiexec -n 2 python -m mpi4py -m pytest -v
+
   # Single check for the branch protection.
   status-check:
     name: status-check
     if: always()
-    needs: [format]
+    needs: [format, test]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:

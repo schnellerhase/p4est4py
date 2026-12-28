@@ -1,0 +1,32 @@
+# Installation
+
+p4est4py is compiled from source. It needs
+
+- p4est 2.8.7 or later with MPI, in 2D and 3D, built by CMake (its autotools build installs no CMake package),
+- a compiler for C++20, CMake 3.26 or later,
+- Python 3.11 or later.
+
+p4est, mpi4py and p4est4py have to use the same MPI library. The import fails with an explanation if mpi4py uses another one.
+
+## pip
+
+```shell
+pip install .
+```
+
+CMake finds p4est if it is installed in a standard place, or if its prefix is in the environment variable
+`CMAKE_PREFIX_PATH`. To compile p4est:
+
+```shell
+git clone --branch v2.8.8 --recurse-submodules https://github.com/cburstedde/p4est.git
+cmake -S p4est -B p4est-build \
+  -DSC_ENABLE_MPI=ON \
+  -DBUILD_SHARED_LIBS=ON \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/path/to/prefix
+cmake --build p4est-build
+cmake --install p4est-build
+```
+
+The wheels of mpi4py usually work with the MPI library of the system. If they do not, compile mpi4py with
+`pip install --force-reinstall --no-cache-dir --no-binary mpi4py mpi4py`.
