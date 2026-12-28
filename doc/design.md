@@ -11,7 +11,7 @@ is between `#ifdef P4_TO_P8` and `#endif`.
 | File in `cpp/`               | Contents                                    |
 | ---------------------------- | ------------------------------------------- |
 | `bindings.h`                 | the headers of p4est, for 2D or for 3D      |
-| `module.cpp`                 | the module                                  |
+| `module.cpp`                 | the module and its constants                |
 | `mpi_comm.h`, `mpi_comm.cpp` | check that mpi4py uses the same MPI library |
 
 ## Process-wide settings
