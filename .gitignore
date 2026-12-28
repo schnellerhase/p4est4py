@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Builds
+build/
+/build-*
+dist/
+compile_commands.json
+
+# Extension modules and generated stubs (the build writes them)
+*.so
+*.dylib
+*.pyd
+/src/p4est4py/*.pyi
+
+# Tools and their caches
+node_modules/
+.cache/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
