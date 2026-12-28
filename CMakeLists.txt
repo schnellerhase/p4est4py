@@ -30,6 +30,7 @@ foreach(module IN ITEMS p4est p8est)
     NB_DOMAIN ${target}
     NB_SUPPRESS_WARNINGS
     NOMINSIZE
+    cpp/connectivity.cpp
     cpp/module.cpp
     cpp/mpi_comm.cpp
   )

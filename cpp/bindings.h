@@ -8,3 +8,13 @@
 #endif
 
 #include "mpi_comm.h"
+#include <memory>
+#include <nanobind/nanobind.h>
+
+namespace p4est4py {
+using Connectivity =
+  std::unique_ptr<p4est_connectivity_t, decltype(&p4est_connectivity_destroy)>;
+
+void
+declare_connectivity(nanobind::module_& m);
+} // namespace p4est4py

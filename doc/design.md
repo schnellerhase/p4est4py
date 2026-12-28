@@ -2,6 +2,12 @@
 
 This page is for those who want to judge or extend the bindings.
 
+## Names
+
+The names are those of the C library without its prefix. The struct `p4est_connectivity_t` is the class `Connectivity`, its
+members are read-only properties, and `p4est_connectivity_new_brick` is the method `Connectivity.new_brick`. Only the switches,
+such as `periodic_a`, have default values and need their keyword.
+
 ## 2D and 3D
 
 The sources are compiled twice. They use the names for 2D, and for the second module `P4_TO_P8` is defined, so that the header
@@ -11,8 +17,13 @@ is between `#ifdef P4_TO_P8` and `#endif`.
 | File in `cpp/`               | Contents                                    |
 | ---------------------------- | ------------------------------------------- |
 | `bindings.h`                 | the headers of p4est, for 2D or for 3D      |
+| `connectivity.cpp`           | the class `Connectivity`                    |
 | `module.cpp`                 | the module and its constants                |
 | `mpi_comm.h`, `mpi_comm.cpp` | check that mpi4py uses the same MPI library |
+
+## Memory
+
+The arrays of a connectivity are read-only views of the memory of p4est, without a copy. They keep the connectivity alive.
 
 ## Process-wide settings
 
