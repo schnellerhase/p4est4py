@@ -43,3 +43,20 @@ spack install py-p4est4py
 ```
 
 It has its own recipe of p4est, because that of Spack does not use CMake.
+
+## Development container
+
+The container has all dependencies, and p4est with its assertions. Open the repository in an editor that supports
+[development containers](https://containers.dev), or use its command line tool:
+
+```shell
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash
+```
+
+After a change, install p4est4py again and run the tests:
+
+```shell
+pip install .
+mpiexec -n 2 python -m mpi4py -m pytest
+```
