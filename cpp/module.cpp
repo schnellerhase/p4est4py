@@ -1,4 +1,5 @@
 #include "bindings.h"
+#include <cstdlib>
 
 using namespace p4est4py;
 
@@ -14,7 +15,8 @@ NB_MODULE(p8est, m)
   nanobind::set_leak_warnings(false);
 #endif
 
-  check_mpi4py();
+  if (!std::getenv("NB_STUBGEN"))
+    check_mpi4py();
 
   // By default p4est prints to stdout
   sc_set_log_defaults(nullptr, nullptr, SC_LP_ERROR);
