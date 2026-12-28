@@ -1,3 +1,11 @@
+[dependency-groups]
+lint = [
+  "clang-format",
+  "gersemi",
+  "ruff",
+  "typos",
+]
+
 [tool.ruff]
 line-length = 100
 
