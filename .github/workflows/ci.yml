@@ -73,6 +73,9 @@ jobs:
             os: ubuntu-26.04-arm
     env:
       CXX: ${{ matrix.cxx }}
+      MPI: ${{ matrix.mpi }}
+      P4EST_TAG: ${{ matrix.p4est }}
+      P4EST_BUILD_TYPE: ${{ matrix.p4est-build-type }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,9 +84,8 @@ jobs:
       - if: matrix.cxx == 'g++-16'
         run: sudo apt-get update && sudo apt-get install --yes g++-16
       # gfortran keeps libopenmpi-dev from installing gfortran-16.
-      - name: Install MPI
-        env:
-          MPI: ${{ matrix.mpi }}
+      - &install-mpi
+        name: Install MPI
         run: |
           case "$MPI" in
             openmpi) packages=(gfortran libopenmpi-dev openmpi-bin) ;;
@@ -91,15 +93,13 @@ jobs:
           esac
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends zlib1g-dev "${packages[@]}"
-      - name: Install p4est
+      - &install-p4est
+        name: Install p4est
         working-directory: ${{ runner.temp }}
-        env:
-          BUILD_TYPE: ${{ matrix.p4est-build-type }}
-          TAG: ${{ matrix.p4est }}
         run: |
-          git clone --depth 1 --branch "$TAG" --recurse-submodules https://github.com/cburstedde/p4est.git
+          git clone --depth 1 --branch "$P4EST_TAG" --recurse-submodules https://github.com/cburstedde/p4est.git
           cmake -G Ninja -S p4est -B p4est-build \
-            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
+            -DCMAKE_BUILD_TYPE="$P4EST_BUILD_TYPE" \
             -DBUILD_SHARED_LIBS=ON \
             -DP4EST_BUILD_EXAMPLES=OFF \
             -DP4EST_BUILD_TESTING=OFF \
@@ -117,11 +117,35 @@ jobs:
       - run: pytest
       - run: timeout 600 mpiexec -n 2 python -m mpi4py -m pytest -v
 
+  lint:
+    name: lint
+    needs: format
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      CXX: clang++-22
+      MPI: openmpi
+      P4EST_TAG: v2.8.8
+      P4EST_BUILD_TYPE: Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *install-mpi
+      - *install-p4est
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: clang-tidy
+        run: >
+          pip install --verbose .
+          --config-settings cmake.define.CMAKE_CXX_CLANG_TIDY=clang-tidy-22
+
   # Single check for the branch protection.
   status-check:
     name: status-check
     if: always()
-    needs: [format, test]
+    needs: [format, lint, test]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:

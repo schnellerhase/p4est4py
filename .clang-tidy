@@ -1,0 +1,13 @@
+# Checks that find bugs, style is up to clang-format.
+Checks: >
+  -*,
+  bugprone-*,
+  clang-analyzer-*,
+  misc-*,
+  performance-*,
+  portability-*,
+  -misc-const-correctness,
+  -misc-include-cleaner,
+  -portability-avoid-pragma-once,
+HeaderFilterRegex: "/cpp/.*"
+WarningsAsErrors: "*"
