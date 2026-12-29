@@ -2,6 +2,7 @@ from mpi4py import MPI
 
 import numpy as np
 import pytest
+from conftest import touch
 
 comm = MPI.COMM_WORLD
 
@@ -80,6 +81,55 @@ def test_wrong_flags(pxest, connectivity):
     with pytest.raises(TypeError, match="incompatible function arguments"):
         forest.refine(np.ones(n, bool), recursive=True)
     assert forest.global_num_quadrants == 2
+
+
+def test_coarsen(pxest, connectivity):
+    """The result says which quadrants each new one replaces."""
+    forest = pxest.Forest(comm, connectivity, min_level=1)
+    checksum = forest.checksum()
+    forest.refine(lambda q: q.x == 0)
+    forest.partition()
+    old = forest.quadrants
+    first = forest.coarsen(old.level == 2)
+    assert forest.checksum() == checksum
+    assert first[-1] == len(old)
+    np.testing.assert_array_equal(forest.quadrants.x, old.x[first[:-1]])
+    sizes = np.where(old.level[first[:-1]] == 2, pxest.CHILDREN, 1)
+    np.testing.assert_array_equal(np.diff(first), sizes)
+
+
+def test_coarsen_needs_all_children(pxest, connectivity):
+    forest = pxest.Forest(comm, connectivity, min_level=1)
+    forest.partition()
+    forest.coarsen(global_index(forest) % pxest.CHILDREN > 0)
+    assert forest.global_num_quadrants == 2 * pxest.CHILDREN
+
+
+@pytest.mark.parametrize("name", ["CONNECT_FACE", "CONNECT_ALMOST", "CONNECT_FULL"])
+def test_balance(pxest, name):
+    """Compare the levels of all quadrants that touch."""
+    dim = pxest.DIM
+    connectivity = pxest.Connectivity.new_brick(*[2, 1, 2][:dim])
+    forest = pxest.Forest(comm, connectivity)
+    point = np.array([14, 2, 14])[:dim] / 16
+
+    def around_point(q):
+        x = q.corners()[..., :dim]
+        return (x[:, 0] <= point).all(axis=1) & (point < x[:, -1]).all(axis=1) & (q.level < 4)
+
+    forest.refine(around_point, recursive=True)
+    old = forest.quadrants
+    index = forest.balance(getattr(pxest, name))
+    x, x_old = forest.quadrants.corners(), old.corners()[index]
+    assert (x_old[:, 0] <= x[:, 0]).all()
+    assert (x[:, -1] <= x_old[:, -1]).all()
+
+    x = np.concatenate(comm.allgather(x))[..., :dim]
+    level = np.concatenate(comm.allgather(forest.quadrants.level))
+    neighbors = touch(
+        x, x, {"CONNECT_FACE": 1, "CONNECT_ALMOST": dim - 1, "CONNECT_FULL": dim}[name]
+    )
+    assert np.abs(level[:, None] - level)[neighbors].max() == 1
 
 
 def global_index(forest):
