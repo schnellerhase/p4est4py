@@ -14,6 +14,7 @@ pip install .
 
 ## Documentation
 
+- [demo/](demo) contains programs to start with.
 - [doc/design.md](doc/design.md) explains how the bindings are built.
 
 ## License
