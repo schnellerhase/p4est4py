@@ -33,6 +33,7 @@ foreach(module IN ITEMS p4est p8est)
     cpp/connectivity.cpp
     cpp/forest.cpp
     cpp/ghost.cpp
+    cpp/lnodes.cpp
     cpp/module.cpp
     cpp/mpi_comm.cpp
     cpp/quadrants.cpp
