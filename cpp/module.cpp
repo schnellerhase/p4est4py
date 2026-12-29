@@ -72,6 +72,7 @@ NB_MODULE(p8est, m)
   declare_quadrants(m);
   declare_forest(m);
   declare_ghost(m);
+  declare_lnodes(m);
 
   m.def("version", &p4est_version, "Version of the p4est library in use.");
 }

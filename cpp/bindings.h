@@ -6,6 +6,7 @@
 #include <p4est_communication.h>
 #include <p4est_extended.h>
 #include <p4est_ghost.h>
+#include <p4est_lnodes.h>
 #else
 #include <p4est_to_p8est.h>
 #include <p8est_algorithms.h>
@@ -13,6 +14,7 @@
 #include <p8est_communication.h>
 #include <p8est_extended.h>
 #include <p8est_ghost.h>
+#include <p8est_lnodes.h>
 #endif
 
 #include "mpi_comm.h"
@@ -49,6 +51,8 @@ void
 declare_forest(nb::module_& m);
 void
 declare_ghost(nb::module_& m);
+void
+declare_lnodes(nb::module_& m);
 void
 declare_quadrants(nb::module_& m);
 } // namespace p4est4py
