@@ -33,9 +33,9 @@ struct Quadrants
 };
 
 void
-declare_connectivity(nanobind::module_& m);
+declare_connectivity(nb::module_& m);
 void
-declare_forest(nanobind::module_& m);
+declare_forest(nb::module_& m);
 void
-declare_quadrants(nanobind::module_& m);
+declare_quadrants(nb::module_& m);
 } // namespace p4est4py

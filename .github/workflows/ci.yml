@@ -139,7 +139,7 @@ jobs:
       - name: clang-tidy
         run: >
           pip install --verbose .
-          --config-settings cmake.define.CMAKE_CXX_CLANG_TIDY=clang-tidy-22
+          --config-settings "cmake.define.CMAKE_CXX_CLANG_TIDY=clang-tidy-22;--experimental-custom-checks"
       - run: pip install --group lint
       - run: mypy
 

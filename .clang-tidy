@@ -1,6 +1,7 @@
-# Checks that find bugs, style is up to clang-format.
+# Checks that find bugs. Style is up to clang-format, except for the custom check.
 Checks: >
   -*,
+  custom-*,
   bugprone-*,
   clang-analyzer-*,
   misc-*,
@@ -11,3 +12,11 @@ Checks: >
   -portability-avoid-pragma-once,
 HeaderFilterRegex: "/cpp/.*"
 WarningsAsErrors: "*"
+CustomChecks:
+  - Name: nanobind-alias
+    Query: |
+      match nestedNameSpecifierLoc(loc(specifiesNamespace(hasName("::nanobind")))).bind("name")
+    Diagnostic:
+      - BindName: name
+        Message: "write nb:: instead of nanobind::"
+        Level: Warning
