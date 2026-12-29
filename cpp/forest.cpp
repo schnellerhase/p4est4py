@@ -1,5 +1,7 @@
 #include "array.h"
 #include "bindings.h"
+#include <nanobind/stl/optional.h>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -136,6 +138,66 @@ refine(Forest& self, const FlagsFunction& flags, bool recursive)
   return result;
 }
 
+/// Change of the partition, from src_gfq to dest_gfq
+struct Transfer
+{
+  std::vector<p4est_gloidx_t> dest_gfq;
+  std::vector<p4est_gloidx_t> src_gfq;
+  Comm mpicomm;
+};
+
+Transfer
+partition(
+  Forest& self,
+  std::optional<nb::ndarray<const int, nb::ndim<1>, nb::device::cpu>> weights,
+  bool allow_for_coarsening)
+{
+  p4est_t* p = self.ptr.get();
+  const auto gfq = [p] {
+    return std::vector(p->global_first_quadrant,
+                       p->global_first_quadrant + p->mpisize + 1);
+  };
+  std::vector<p4est_gloidx_t> src_gfq = gfq();
+  p4est_weight_t weight_fn = nullptr;
+  if (weights) {
+    if (weights->shape(0) != std::size_t(p->local_num_quadrants))
+      throw std::invalid_argument("There must be one weight for each quadrant");
+    for (std::size_t i = 0; i < weights->shape(0); ++i)
+      if ((*weights)(i) < 0)
+        throw std::invalid_argument("The weights must not be negative");
+    store_index(p);
+    p->user_pointer = &*weights;
+    weight_fn = [](p4est_t* p, p4est_topidx_t, p4est_quadrant_t* q) -> int {
+      return (*static_cast<decltype(&*weights)>(p->user_pointer))(
+        q->p.user_long);
+    };
+  }
+  p4est_partition_ext(p, allow_for_coarsening, weight_fn);
+  return { gfq(), std::move(src_gfq), { p->mpicomm } };
+}
+
+nb::ndarray<nb::numpy>
+transfer_fixed(
+  const Transfer& self,
+  const nb::ndarray<nb::ro, nb::c_contig, nb::device::cpu>& src_data)
+{
+  int rank = 0;
+  MPI_Comm_rank(self.mpicomm.comm, &rank);
+  const auto num_rows = [rank](const std::vector<p4est_gloidx_t>& gfq) {
+    return static_cast<std::size_t>(gfq[rank + 1] - gfq[rank]);
+  };
+  const std::size_t data_size = row_size(src_data, num_rows(self.src_gfq));
+  auto dest_data = new_rows(src_data, num_rows(self.dest_gfq));
+  p4est_transfer_fixed(self.dest_gfq.data(),
+                       self.src_gfq.data(),
+                       self.mpicomm.comm,
+                       P4EST_COMM_TAG_LAST, // the first one free for users
+                       dest_data.data(),
+                       src_data.data(),
+                       data_size);
+  return dest_data;
+}
+
 unsigned
 checksum(const Forest& self)
 {
@@ -148,6 +210,17 @@ checksum(const Forest& self)
 void
 p4est4py::declare_forest(nb::module_& m)
 {
+  nb::class_<Transfer>(
+    m, "Transfer", "Change of a partition, see :meth:`Forest.partition`.")
+    .def(
+      "fixed",
+      &transfer_fixed,
+      "src_data"_a,
+      nb::sig("def fixed(self, src_data: numpy.typing.NDArray[typing.Any]) -> "
+              "numpy.typing.NDArray[typing.Any]"),
+      "Send the rows of an array, one for each local quadrant before the "
+      "change, to the new owners of the quadrants. Collective.");
+
   nb::class_<Forest>(m, "Forest", "Distributed forest of quadtrees or octrees.")
     .def(nb::new_(&new_forest),
          "mpicomm"_a,
@@ -175,6 +248,15 @@ p4est4py::declare_forest(nb::module_& m)
       "recursive"_a = false,
       "The same with a function that computes the array. If ``recursive``, "
       "this is repeated until no quadrant has a flag.")
+    .def("partition",
+         &partition,
+         nb::kw_only(),
+         "weights"_a.noconvert() = nb::none(),
+         "allow_for_coarsening"_a = true,
+         "Distribute the quadrants evenly over the processes. Collective.\n\n"
+         "The weights are one int32 for each local quadrant, by default all "
+         "are equal. With ``allow_for_coarsening`` the children of a quadrant "
+         "stay on one process. The result sends data to the new owners.")
     .def(
       "is_valid",
       [](const Forest& self) { return p4est_is_valid(self.ptr.get()) != 0; },

@@ -80,3 +80,67 @@ def test_wrong_flags(pxest, connectivity):
     with pytest.raises(TypeError, match="incompatible function arguments"):
         forest.refine(np.ones(n, bool), recursive=True)
     assert forest.global_num_quadrants == 2
+
+
+def global_index(forest):
+    """Global indices of the local quadrants."""
+    first = forest.global_first_quadrant
+    return np.arange(first[comm.rank], first[comm.rank + 1])
+
+
+@pytest.mark.parametrize("dtype", [np.bool_, np.int64, np.float32, np.complex128])
+def test_partition(pxest, connectivity, dtype):
+    """Send data that depend on the global index."""
+
+    def data():
+        return (global_index(forest)[:, None] % [7, 2]).astype(dtype)
+
+    forest = pxest.Forest(comm, connectivity, min_level=2)
+    forest.refine(lambda q: q.which_tree == 0)
+    checksum = forest.checksum()
+    u = data()
+    transfer = forest.partition(allow_for_coarsening=False)
+    v = transfer.fixed(u)
+    assert v.dtype == dtype
+    np.testing.assert_array_equal(v, data())
+    np.testing.assert_array_equal(transfer.fixed(np.asfortranarray(u)), v)
+    np.testing.assert_array_equal(transfer.fixed(u[:, 0]), v[:, 0])
+    sizes = np.diff(forest.global_first_quadrant)
+    assert sizes.max() - sizes.min() <= 1
+    assert forest.checksum() == checksum
+
+
+def test_weights(pxest, connectivity):
+    """All the work is in the first quadrants, one for each process."""
+    forest = pxest.Forest(comm, connectivity, min_level=3)
+    weights = (global_index(forest) < comm.size).astype(np.int32)
+    forest.partition(weights=weights, allow_for_coarsening=False)
+    np.testing.assert_array_equal(forest.global_first_quadrant[:-1], range(comm.size))
+
+
+def test_allow_for_coarsening(pxest, connectivity):
+    """By default the children of a quadrant stay together."""
+    forest = pxest.Forest(comm, connectivity, min_level=1)
+    forest.partition()
+    assert not (forest.global_first_quadrant % pxest.CHILDREN).any()
+
+
+def test_wrong_weights(pxest, connectivity):
+    forest = pxest.Forest(comm, connectivity, min_level=2)
+    n = forest.local_num_quadrants
+    with pytest.raises(ValueError, match="one weight for each quadrant"):
+        forest.partition(weights=np.ones(n + 1, np.int32))
+    with pytest.raises(ValueError, match="must not be negative"):
+        forest.partition(weights=-np.ones(n, np.int32))
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        forest.partition(weights=np.ones(n))
+
+
+def test_wrong_rows(pxest, connectivity):
+    transfer = pxest.Forest(comm, connectivity, min_level=2).partition()
+    with pytest.raises(ValueError, match="one row for each quadrant"):
+        transfer.fixed(np.zeros((1, 1000)))
+    with pytest.raises(ValueError, match="one row for each quadrant"):
+        transfer.fixed(np.array(1.0))
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        transfer.fixed(np.array([None]))
