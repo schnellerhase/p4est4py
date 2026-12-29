@@ -5,8 +5,9 @@ This page is for those who want to judge or extend the bindings.
 ## Names
 
 The names are those of the C library without its prefix. The struct `p4est_connectivity_t` is the class `Connectivity`, its
-members are read-only properties, and `p4est_connectivity_new_brick` is the method `Connectivity.new_brick`. Only the switches,
-such as `periodic_a`, have default values and need their keyword.
+members are read-only properties, and `p4est_connectivity_new_brick` is the method `Connectivity.new_brick`. Only `p4est_t` has
+another name, `Forest`. A function whose name ends in `_new` is the constructor. Arguments with a default value, such as
+`periodic_a`, need their keyword.
 
 ## 2D and 3D
 
@@ -14,16 +15,23 @@ The sources are compiled twice. They use the names for 2D, and for the second mo
 `p4est_to_p8est.h` replaces them by those for 3D. This is how p4est itself makes p8est. What exists only in 3D, for example edges,
 is between `#ifdef P4_TO_P8` and `#endif`.
 
-| File in `cpp/`               | Contents                                    |
-| ---------------------------- | ------------------------------------------- |
-| `bindings.h`                 | the headers of p4est, for 2D or for 3D      |
-| `connectivity.cpp`           | the class `Connectivity`                    |
-| `module.cpp`                 | the module and its constants                |
-| `mpi_comm.h`, `mpi_comm.cpp` | check that mpi4py uses the same MPI library |
+| File in `cpp/`               | Contents                               |
+| ---------------------------- | -------------------------------------- |
+| `bindings.h`                 | the headers of p4est, for 2D or for 3D |
+| `connectivity.cpp`           | the class `Connectivity`               |
+| `forest.cpp`                 | the class `Forest`                     |
+| `module.cpp`                 | the module and its constants           |
+| `mpi_comm.h`, `mpi_comm.cpp` | communicators of mpi4py                |
 
 ## Memory
 
-The arrays of a connectivity are read-only views of the memory of p4est, without a copy. They keep the connectivity alive.
+The arrays of a connectivity are read-only views of the memory of p4est, without a copy. They keep the connectivity alive, and
+so does a forest. What changes with a forest, for example `global_first_quadrant`, is copied.
+
+## Collective functions
+
+As in C, all processes have to call a collective function, with the same arguments. If one of them raises an exception, the
+others wait for it. `python -m mpi4py` ends all processes in this case.
 
 ## Process-wide settings
 
