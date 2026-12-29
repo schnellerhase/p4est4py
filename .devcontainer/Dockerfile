@@ -12,6 +12,7 @@ RUN apt-get update && \
         gdb \
         gfortran \
         git \
+        libegl1 \
         libopenmpi-dev \
         ninja-build \
         openmpi-bin \
@@ -35,6 +36,9 @@ RUN git clone --depth 1 --branch v${P4EST_VERSION} --recurse-submodules https://
     cmake --build /tmp/p4est/build && \
     cmake --install /tmp/p4est/build && \
     rm -rf /tmp/p4est
+
+# Plots are rendered without a display.
+ENV PYVISTA_OFF_SCREEN=true VTK_DEFAULT_OPENGL_WINDOW=vtkEGLRenderWindow
 
 # On Linux, the container gives this user the UID of the host user.
 USER ubuntu

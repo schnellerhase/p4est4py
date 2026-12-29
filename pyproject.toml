@@ -17,6 +17,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["mpi4py>=4.0", "numpy>=2.0"]
 
+[project.optional-dependencies]
+plot = ["pyvista>=0.45"]
+
 [dependency-groups]
 test = ["pytest>=9"]
 coverage = ["coverage", "gcovr>=8.4"]
@@ -111,12 +114,13 @@ section-order = [
 "mpi" = ["mpi4py"]
 
 [tool.ruff.lint.flake8-import-conventions]
-banned-from = ["mpi4py.MPI", "numpy"]
+banned-from = ["mpi4py.MPI", "numpy", "pyvista"]
 
 [tool.ruff.lint.flake8-import-conventions.extend-aliases]
 "mpi4py.MPI" = "MPI"
 "numpy" = "np"
 "numpy.typing" = "npt"
+"pyvista" = "pv"
 
 [tool.typos.default]
 locale = "en-us"

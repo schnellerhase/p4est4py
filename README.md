@@ -24,7 +24,7 @@ Run it with `mpiexec -n 3 python -m mpi4py program.py`.
 p4est 2.8.7 or later (built by CMake, with MPI), a compiler for C++20 and CMake are required.
 
 ```shell
-pip install .
+pip install ".[plot]"
 ```
 
 [doc/installation.md](doc/installation.md) has more details.

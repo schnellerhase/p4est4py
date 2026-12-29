@@ -75,6 +75,7 @@ jobs:
       CXX: ${{ matrix.cxx }}
       P4EST_TAG: ${{ matrix.p4est }}
       P4EST_BUILD_TYPE: ${{ matrix.p4est-build-type }}
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,8 +102,11 @@ jobs:
             -DSC_ENABLE_MPI=ON
           cmake --build p4est-build
           sudo cmake --install p4est-build
+      - &install-renderer
+        name: Install a renderer for the plots
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends libegl1
       - run: >
-          pip install --verbose --group test .
+          pip install --verbose --group test ".[plot]"
           --config-settings cmake.define.CMAKE_COMPILE_WARNING_AS_ERROR=ON
       - run: pytest
       - run: timeout 600 mpiexec -n 2 python -m mpi4py -m pytest -v
@@ -115,6 +119,7 @@ jobs:
     env:
       P4EST_TAG: v2.8.8
       P4EST_BUILD_TYPE: Release
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,10 +129,11 @@ jobs:
           python-version: "3.14"
       - run: pip install openmpi
       - *install-p4est
+      - *install-renderer
       # With -O0 GCC reports the cleanup after exceptions as lines that never ran,
       # and code that is inlined would be missing.
       - run: >
-          pip install --verbose --group coverage --group test .
+          pip install --verbose --group coverage --group test ".[plot]"
           --config-settings cmake.build-type=Debug
           --config-settings "cmake.define.CMAKE_CXX_FLAGS=--coverage -Og -fno-inline"
       - run: timeout 600 mpiexec -n 2 coverage run -m mpi4py -m pytest -v
@@ -155,7 +161,7 @@ jobs:
       - *install-p4est
       - name: clang-tidy
         run: >
-          pip install --verbose .
+          pip install --verbose ".[plot]"
           --config-settings "cmake.define.CMAKE_CXX_CLANG_TIDY=clang-tidy-22;--experimental-custom-checks"
       - run: pip install --group lint
       - run: mypy
@@ -213,6 +219,7 @@ jobs:
     env:
       P4EST_TAG: v2.8.8
       P4EST_BUILD_TYPE: Release
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -222,7 +229,8 @@ jobs:
           python-version: "3.14"
       - run: pip install openmpi
       - *install-p4est
-      - run: pip install --group doc .
+      - *install-renderer
+      - run: pip install --group doc ".[plot]"
       - run: sphinx-build --fail-on-warning doc doc/_build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

@@ -14,6 +14,8 @@ p4est, mpi4py and p4est4py have to use the same MPI library. The import fails wi
 pip install .
 ```
 
+`pip install ".[plot]"` also installs PyVista for the plots.
+
 CMake finds p4est if it is installed in a standard place, or if its prefix is in the environment variable
 `CMAKE_PREFIX_PATH`. To compile p4est:
 
@@ -57,7 +59,7 @@ devcontainer exec --workspace-folder . bash
 After a change, install p4est4py again and run the tests:
 
 ```shell
-pip install .
+pip install ".[plot]"
 mpiexec -n 2 python -m mpi4py -m pytest
 ```
 
@@ -66,6 +68,6 @@ mpiexec -n 2 python -m mpi4py -m pytest
 These pages are built with Python 3.14 or later:
 
 ```shell
-pip install --group doc .
+pip install --group doc ".[plot]"
 sphinx-build doc doc/_build
 ```
