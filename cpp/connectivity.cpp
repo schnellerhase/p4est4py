@@ -3,7 +3,6 @@
 #include <nanobind/ndarray.h>
 #include <stdexcept>
 
-namespace nb = nanobind;
 using namespace nb::literals;
 using namespace p4est4py;
 

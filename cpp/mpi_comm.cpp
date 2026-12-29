@@ -20,8 +20,6 @@
 #include <stdexcept>
 #include <string>
 
-namespace nb = nanobind;
-
 namespace p4est4py {
 void
 check_mpi4py()

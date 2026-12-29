@@ -4,7 +4,6 @@
 #include <string>
 #include <utility>
 
-namespace nb = nanobind;
 using namespace nb::literals;
 using namespace p4est4py;
 

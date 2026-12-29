@@ -4,6 +4,8 @@
 #include <mpi.h>
 #include <nanobind/nanobind.h>
 
+namespace nb = nanobind;
+
 namespace p4est4py {
 /// Check that mpi4py uses the same MPI library, and import its C API
 void
@@ -17,14 +19,14 @@ struct Comm
 
 /// Communicator of a Python object, nullptr if it is something else
 MPI_Comm*
-get_comm(nanobind::handle object) noexcept;
+get_comm(nb::handle object) noexcept;
 
-nanobind::handle
+nb::handle
 new_comm(MPI_Comm comm) noexcept;
 } // namespace p4est4py
 
 template<>
-struct nanobind::detail::type_caster<p4est4py::Comm>
+struct nb::detail::type_caster<p4est4py::Comm>
 {
   NB_TYPE_CASTER(p4est4py::Comm, const_name("mpi4py.MPI.Comm"))
 
