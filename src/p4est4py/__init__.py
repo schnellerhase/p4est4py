@@ -6,6 +6,8 @@ its prefix, so code for both dimensions can use one of them under a common name,
 ``p4est_to_p8est.h``::
 
     from p4est4py import p8est as p4est
+
+Plots are in :mod:`p4est4py.plot`, which needs PyVista.
 """
 
 from importlib.metadata import version

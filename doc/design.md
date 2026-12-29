@@ -1,6 +1,6 @@
 # Design
 
-This page is for those who want to judge or extend the bindings.
+This page is for those who want to judge or extend the bindings. All classes are written in C++, only the plots in Python.
 
 ## Names
 

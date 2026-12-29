@@ -9,6 +9,7 @@ venv/
 build/
 /build-*
 /doc/_build/
+/doc/_generated/
 dist/
 compile_commands.json
 
@@ -25,6 +26,9 @@ node_modules/
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+
+# Pictures of the demos
+*.png
 
 # Spack environment
 /.github/spack/.spack-env/

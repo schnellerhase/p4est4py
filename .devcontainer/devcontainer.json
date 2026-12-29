@@ -5,7 +5,7 @@
     "options": ["--progress", "plain"]
   },
   "remoteUser": "ubuntu",
-  "postCreateCommand": "pip install --group format --group lint --group test .",
+  "postCreateCommand": "pip install --group format --group lint --group test '.[plot]'",
   "customizations": {
     "vscode": {
       "extensions": [
