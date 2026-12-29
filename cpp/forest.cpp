@@ -24,6 +24,33 @@ new_forest(Comm mpicomm, Connectivity connectivity, int min_level)
   return { std::move(connectivity), { p, p4est_destroy } };
 }
 
+/// Call f(tree, quadrant, index) for the local quadrants in order
+template<typename F>
+void
+for_each_quadrant(p4est_t* p, F f)
+{
+  p4est_locidx_t i = 0;
+  for (auto t = p->first_local_tree; t <= p->last_local_tree; ++t) {
+    sc_array_t* quadrants = &p4est_tree_array_index(p->trees, t)->quadrants;
+    for (std::size_t j = 0; j < quadrants->elem_count; ++j, ++i)
+      f(t, *p4est_quadrant_array_index(quadrants, j), i);
+  }
+}
+
+Quadrants
+quadrants(const Forest& self)
+{
+  std::vector<p4est_quadrant_t> result(self.ptr->local_num_quadrants);
+  for_each_quadrant(
+    self.ptr.get(),
+    [&result](auto tree, const p4est_quadrant_t& quadrant, auto i) {
+      result[i] = quadrant;
+      result[i].p.piggy3.which_tree = tree;
+      result[i].p.piggy3.local_num = i;
+    });
+  return { self.connectivity, std::move(result) };
+}
+
 unsigned
 checksum(const Forest& self)
 {
@@ -73,5 +100,6 @@ p4est4py::declare_forest(nb::module_& m)
       },
       nb::rv_policy::copy,
       "Global index of the first quadrant of each process, then the global "
-      "number of quadrants. A copy.");
+      "number of quadrants. A copy.")
+    .def_prop_ro("quadrants", &quadrants, "Copy of the local quadrants.");
 }

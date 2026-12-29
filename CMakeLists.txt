@@ -34,6 +34,7 @@ foreach(module IN ITEMS p4est p8est)
     cpp/forest.cpp
     cpp/module.cpp
     cpp/mpi_comm.cpp
+    cpp/quadrants.cpp
   )
   target_compile_features(${target} PRIVATE cxx_std_20)
   target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
