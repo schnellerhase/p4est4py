@@ -1,0 +1,7 @@
+--error-exitcode=1
+--leak-check=full
+--show-leak-kinds=definite
+--errors-for-leak-kinds=definite
+--track-origins=yes
+--suppressions=test/valgrind.supp
+--keep-debuginfo=yes

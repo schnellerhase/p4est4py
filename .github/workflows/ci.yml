@@ -169,6 +169,34 @@ jobs:
       - run: mypy
       - run: pyrefly coverage check --strict
 
+  valgrind:
+    name: valgrind
+    needs: format
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      P4EST_TAG: v2.8.8
+      P4EST_BUILD_TYPE: Release
+      PYTEST_ADDOPTS: -o faulthandler_timeout=600 # demos take minutes
+      PYTHONMALLOC: malloc
+      UCX_TLS: self,posix # others have errors of their own
+      VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install mpich
+      - *install-p4est
+      - *install-renderer
+      - run: sudo apt-get install --yes --no-install-recommends valgrind
+      - run: >
+          pip install --verbose --group test ".[plot]"
+          --config-settings cmake.build-type=Debug
+      - run: timeout 1200 mpiexec -n 2 valgrind python -m mpi4py -m pytest -v
+
   spack:
     name: spack (${{ matrix.os }})
     needs: format
@@ -258,7 +286,7 @@ jobs:
   status-check:
     name: status-check
     if: always()
-    needs: [coverage, dev-container, doc, format, lint, spack, test]
+    needs: [coverage, dev-container, doc, format, lint, spack, test, valgrind]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
