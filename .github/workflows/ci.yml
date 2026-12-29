@@ -170,11 +170,28 @@ jobs:
       - run: spack -e .github/spack install
       - run: spack -e .github/spack test run --fail-fast py-p4est4py
 
+  dev-container:
+    name: dev-container (${{ matrix.os }})
+    needs: format
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, ubuntu-26.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global @devcontainers/cli@0
+      - run: devcontainer up --workspace-folder .
+      - run: devcontainer exec --workspace-folder . mpiexec -n 2 python -m mpi4py -m pytest -v
+
   # Single check for the branch protection.
   status-check:
     name: status-check
     if: always()
-    needs: [format, lint, spack, test]
+    needs: [dev-container, format, lint, spack, test]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:

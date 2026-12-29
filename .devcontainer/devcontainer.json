@@ -1,0 +1,31 @@
+{
+  "name": "p4est4py",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "options": ["--progress", "plain"]
+  },
+  "remoteUser": "ubuntu",
+  "postCreateCommand": "pip install --group format --group lint --group test .",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker",
+        "ms-python.python",
+        "ms-vscode.cpptools",
+        "tamasfe.even-better-toml"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/ubuntu/venv/bin/python",
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.formatOnSave": true
+        },
+        "[cpp]": {
+          "editor.defaultFormatter": "ms-vscode.cpptools",
+          "editor.formatOnSave": true
+        }
+      }
+    }
+  }
+}
