@@ -24,6 +24,21 @@ def connectivity(pxest):
     return pxest.Connectivity.new_brick(2, *[1] * (pxest.DIM - 1))
 
 
+@pytest.fixture
+def forest(pxest, connectivity):
+    """Balanced forest with small quadrants around a point."""
+    forest = pxest.Forest(MPI.COMM_WORLD, connectivity, min_level=1)
+    point = [0.9, 0.4, 0.4 * (pxest.DIM - 2)]
+
+    def near_point(q):
+        return (np.linalg.norm(q.midpoint() - point, axis=1) < 0.2) & (q.level < 4)
+
+    forest.refine(lambda q: (q.level < 2) | near_point(q), recursive=True)
+    forest.balance(pxest.CONNECT_FULL)
+    forest.partition()
+    return forest
+
+
 def touch(x, y, codimension):
     """Which quadrants touch in at least a face (1), an edge (2) or a corner (dimension).
 
