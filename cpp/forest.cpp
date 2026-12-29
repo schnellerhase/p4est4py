@@ -1,5 +1,5 @@
+#include "array.h"
 #include "bindings.h"
-#include <nanobind/ndarray.h>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -51,6 +51,92 @@ quadrants(const Forest& self)
   return { self.connectivity, std::move(result) };
 }
 
+using Flags = nb::ndarray<const bool, nb::ndim<1>, nb::device::cpu>;
+using FlagsFunction = nb::typed<nb::callable, Flags(Quadrants)>;
+
+Flags
+evaluate(const Forest& self, const FlagsFunction& function)
+{
+  Flags flags;
+  if (!nb::try_cast(function(quadrants(self)), flags, false))
+    throw nb::type_error("The function must return an array of bool");
+  return flags;
+}
+
+void
+check_size(const Forest& self, const Flags& flags)
+{
+  if (flags.shape(0) != std::size_t(self.ptr->local_num_quadrants))
+    throw std::invalid_argument("There must be one flag for each quadrant");
+}
+
+/// Without user data p4est does not use p.user_long. So each quadrant stores
+/// its index there, and new ones inherit it from the quadrant they replace.
+void
+store_index(p4est_t* p)
+{
+  for_each_quadrant(p, [](auto, p4est_quadrant_t& quadrant, auto i) {
+    quadrant.p.user_long = i;
+  });
+}
+
+void
+inherit_index(p4est_t*,
+              p4est_topidx_t,
+              int,
+              p4est_quadrant_t* outgoing[],
+              int num_incoming,
+              p4est_quadrant_t* incoming[])
+{
+  for (int i = 0; i < num_incoming; ++i)
+    incoming[i]->p.user_long = outgoing[0]->p.user_long;
+}
+
+std::vector<p4est_locidx_t>
+stored_index(p4est_t* p)
+{
+  std::vector<p4est_locidx_t> result(p->local_num_quadrants);
+  for_each_quadrant(
+    p, [&result](auto, const p4est_quadrant_t& quadrant, auto i) {
+      result[i] = static_cast<p4est_locidx_t>(quadrant.p.user_long);
+    });
+  return result;
+}
+
+std::vector<p4est_locidx_t>
+refine(Forest& self, Flags flags)
+{
+  check_size(self, flags);
+  p4est_t* p = self.ptr.get();
+  store_index(p);
+  p->user_pointer = &flags;
+  p4est_refine_ext(
+    p,
+    0,
+    P4EST_QMAXLEVEL,
+    [](p4est_t* p, p4est_topidx_t, p4est_quadrant_t* q) -> int {
+      return (*static_cast<const Flags*>(p->user_pointer))(q->p.user_long);
+    },
+    nullptr,
+    inherit_index);
+  return stored_index(p);
+}
+
+std::vector<p4est_locidx_t>
+refine(Forest& self, const FlagsFunction& flags, bool recursive)
+{
+  p4est_gloidx_t before = self.ptr->global_num_quadrants;
+  std::vector<p4est_locidx_t> result = refine(self, evaluate(self, flags));
+  while (recursive and self.ptr->global_num_quadrants > before) {
+    before = self.ptr->global_num_quadrants;
+    std::vector<p4est_locidx_t> index = refine(self, evaluate(self, flags));
+    for (p4est_locidx_t& i : index)
+      i = result.at(i);
+    result = std::move(index);
+  }
+  return result;
+}
+
 unsigned
 checksum(const Forest& self)
 {
@@ -71,6 +157,25 @@ p4est4py::declare_forest(nb::module_& m)
          "min_level"_a = 0,
          "Create a uniform forest. Collective. The communicator is not "
          "duplicated.")
+    .def(
+      "refine",
+      [](Forest& self, const Flags& flags) {
+        return to_numpy(refine(self, flags));
+      },
+      "flags"_a.noconvert(),
+      "Divide the quadrants with a flag. Collective.\n\n"
+      "The array has one value for each local quadrant. The result is the "
+      "index of the old quadrant that contains each new one.")
+    .def(
+      "refine",
+      [](Forest& self, const FlagsFunction& flags, bool recursive) {
+        return to_numpy(refine(self, flags, recursive));
+      },
+      "flags"_a,
+      nb::kw_only(),
+      "recursive"_a = false,
+      "The same with a function that computes the array. If ``recursive``, "
+      "this is repeated until no quadrant has a flag.")
     .def(
       "is_valid",
       [](const Forest& self) { return p4est_is_valid(self.ptr.get()) != 0; },
