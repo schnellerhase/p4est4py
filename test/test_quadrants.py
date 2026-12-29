@@ -43,6 +43,20 @@ def test_partition(pxest, connectivity, quadrants):
         np.testing.assert_array_equal(together, getattr(quadrants, name))
 
 
+def test_parent(pxest, connectivity):
+    forest = pxest.Forest(MPI.COMM_SELF, connectivity)
+    roots = forest.quadrants
+    np.testing.assert_array_equal(roots.parent().level, roots.level)
+    forest.refine(roots.which_tree == 0)
+    index = forest.refine(forest.quadrants.x == 0)
+    parents = forest.quadrants.parent()
+    np.testing.assert_array_equal(parents.local_num, range(len(parents)))
+    children = index == 0
+    assert np.count_nonzero(children) == pxest.CHILDREN
+    np.testing.assert_array_equal(parents.level[children], 1)
+    np.testing.assert_array_equal(coordinates(parents)[children], 0)
+
+
 def test_corners(pxest, quadrants):
     x = coordinates(quadrants) / pxest.ROOT_LEN
     x[:, 0] += quadrants.which_tree

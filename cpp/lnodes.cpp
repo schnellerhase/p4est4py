@@ -1,6 +1,6 @@
+#include "array.h"
 #include "bindings.h"
 #include <cstddef>
-#include <nanobind/ndarray.h>
 #include <stdexcept>
 #include <string>
 
@@ -35,6 +35,44 @@ view(const T* data, N... shape)
   return nb::ndarray<nb::numpy, const T, nb::ndim<sizeof...(N)>>(
     data, { static_cast<std::size_t>(shape)... });
 }
+
+/// Table with n values for each quadrant, which decode(face_code, values) sets
+template<int n, typename F>
+auto
+decoded(const Lnodes& self, F decode)
+{
+  // p4est_lnodes_decode sets no values if nothing is hanging
+  std::vector<int> result(std::size_t(self->num_local_elements) * n, -1);
+  for (p4est_locidx_t i = 0; i < self->num_local_elements; ++i)
+    decode(self->face_code[i], &result[std::size_t(i) * n]);
+  return to_numpy<n>(std::move(result));
+}
+
+#ifndef P4_TO_P8
+auto
+hanging_face(const Lnodes& self)
+{
+  return decoded<P4EST_FACES>(self, p4est_lnodes_decode);
+}
+#else
+auto
+hanging_face(const Lnodes& self)
+{
+  return decoded<P8EST_FACES>(self, [](p8est_lnodes_code_t code, int* faces) {
+    int edges[P8EST_EDGES];
+    p8est_lnodes_decode(code, faces, edges);
+  });
+}
+
+auto
+hanging_edge(const Lnodes& self)
+{
+  return decoded<P8EST_EDGES>(self, [](p8est_lnodes_code_t code, int* edges) {
+    int faces[P8EST_FACES];
+    p8est_lnodes_decode(code, faces, edges);
+  });
+}
+#endif
 } // namespace
 
 void
@@ -54,6 +92,18 @@ p4est4py::declare_lnodes(nb::module_& m)
          "``(degree + 1)**DIM`` nodes for each quadrant. With the degree -1 "
          "the nodes are the faces, with -2 also the edges (3D) or corners "
          "(2D), with -3 also the corners (3D).")
+    .def("hanging_face",
+         &hanging_face,
+         "Which part of the face of a larger neighbor each face is, in "
+         "z-order, and -1 if it is not hanging.")
+#ifdef P4_TO_P8
+    .def("hanging_edge",
+         &hanging_edge,
+         "Which edges are hanging.\n\n"
+         "-1: not hanging, 0 or 1: first or second half of a larger edge, 2 or "
+         "3: the same, and the edge also belongs to a hanging face, 4: inside "
+         "of a larger face. Not valid for the degree -1.")
+#endif
     .def_prop_ro(
       "degree",
       [](const Lnodes& self) { return self->degree; },
@@ -102,5 +152,13 @@ p4est4py::declare_lnodes(nb::module_& m)
       "Local nodes of each quadrant.\n\n"
       "For a positive degree they are in lexicographic order, where x varies "
       "fastest. For a negative degree first the faces, then the edges, then "
-      "the corners.");
+      "the corners. On a hanging face or edge they are the nodes of the "
+      "larger one, so a node at a hanging corner is at the same corner of "
+      "the :meth:`Quadrants.parent`.")
+    .def_prop_ro(
+      "face_code",
+      [](const Lnodes& self) {
+        return view(self->face_code, self->num_local_elements);
+      },
+      "0 for each quadrant without hanging faces and edges.");
 }
