@@ -22,6 +22,7 @@ is between `#ifdef P4_TO_P8` and `#endif`.
 | `bindings.h`                 | the headers of p4est, for 2D or for 3D |
 | `connectivity.cpp`           | the class `Connectivity`               |
 | `forest.cpp`                 | the class `Forest`                     |
+| `ghost.cpp`                  | the class `Ghost`                      |
 | `module.cpp`                 | the module and its constants           |
 | `mpi_comm.h`, `mpi_comm.cpp` | communicators of mpi4py                |
 | `quadrants.cpp`              | the class `Quadrants`                  |
@@ -31,6 +32,9 @@ is between `#ifdef P4_TO_P8` and `#endif`.
 The arrays of a connectivity are read-only views of the memory of p4est, without a copy. They keep the connectivity alive, and
 so does a forest. What changes with a forest is copied, for example `global_first_quadrant` and the quadrants, so older copies
 stay as they are.
+
+A ghost layer keeps its forest alive. After a change of the forest it is outdated, then an exchange of data raises an
+exception.
 
 ## Arrays instead of callbacks
 

@@ -5,12 +5,14 @@
 #include <p4est_bits.h>
 #include <p4est_communication.h>
 #include <p4est_extended.h>
+#include <p4est_ghost.h>
 #else
 #include <p4est_to_p8est.h>
 #include <p8est_algorithms.h>
 #include <p8est_bits.h>
 #include <p8est_communication.h>
 #include <p8est_extended.h>
+#include <p8est_ghost.h>
 #endif
 
 #include "mpi_comm.h"
@@ -34,10 +36,19 @@ struct Quadrants
   std::vector<p4est_quadrant_t> quadrants;
 };
 
+struct Ghost
+{
+  std::shared_ptr<const Forest> forest;
+  std::unique_ptr<p4est_ghost_t, decltype(&p4est_ghost_destroy)> ptr;
+  long revision; // of the forest, to notice that it has changed
+};
+
 void
 declare_connectivity(nb::module_& m);
 void
 declare_forest(nb::module_& m);
+void
+declare_ghost(nb::module_& m);
 void
 declare_quadrants(nb::module_& m);
 } // namespace p4est4py
