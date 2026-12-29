@@ -5,6 +5,8 @@ from mpi4py import MPI
 import numpy as np
 import pytest
 
+from p4est4py import p8est
+
 comm = MPI.COMM_WORLD
 
 
@@ -54,6 +56,53 @@ def test_faces_edges_corners(pxest, connectivity, degree):
     assert_one_to_one(new_lnodes(pxest, forest, degree), x)
 
 
+def child_number(pxest, quadrants):
+    x = quadrants.corners()[:, 0, : pxest.DIM] * 2.0 ** quadrants.level[:, None]
+    return x.astype(int) % 2 @ 2 ** np.arange(pxest.DIM)
+
+
+def hanging_corners(pxest, lnodes, child):
+    """All corners of a hanging face or edge except the one that is a corner of the parent."""
+    tables = [(pxest.face_corners, lnodes.hanging_face())]
+    if pxest.DIM == 3:
+        tables.append((pxest.edge_corners, lnodes.hanging_edge()))
+    result = np.zeros((len(child), pxest.CHILDREN), bool)
+    for table, values in tables:
+        for corners, value in zip(table, values.T, strict=True):
+            result[:, corners] |= value[:, None] >= 0
+    result[np.arange(len(child)), child] = False
+    return result
+
+
+def test_hanging(pxest, forest):
+    """Where a corner hangs, the node is at the same corner of the parent."""
+    lnodes = new_lnodes(pxest, forest, 1)
+    q = forest.quadrants
+    hanging = hanging_corners(pxest, lnodes, child_number(pxest, q))
+    assert comm.allreduce(np.count_nonzero(hanging)) > 0
+    np.testing.assert_array_equal(hanging.any(axis=1), lnodes.face_code != 0)
+    assert_one_to_one(lnodes, np.where(hanging[..., None], q.parent().corners(), q.corners()))
+
+
+def test_part_of_face(pxest, forest):
+    """The part of the larger face is the one at the corner that it shares with the parent."""
+    child = child_number(pxest, forest.quadrants)
+    values = new_lnodes(pxest, forest, 1).hanging_face()
+    quadrant, face = np.nonzero(values >= 0)
+    corner = pxest.face_corners[face, values[quadrant, face]]
+    np.testing.assert_array_equal(corner, child[quadrant])
+
+
+def test_part_of_edge(forest):
+    if not isinstance(forest, p8est.Forest):
+        pytest.skip("only in 3D")
+    child = child_number(p8est, forest.quadrants)
+    values = new_lnodes(p8est, forest, 1).hanging_edge()
+    quadrant, edge = np.nonzero((values >= 0) & (values < 4))
+    corner = p8est.edge_corners[edge, values[quadrant, edge] % 2]
+    np.testing.assert_array_equal(corner, child[quadrant])
+
+
 def test_not_balanced(pxest, connectivity):
     forest = pxest.Forest(comm, connectivity)
     forest.refine(lambda q: (q.which_tree == 0) & (q.level < 3) & (q.y == 0), recursive=True)
@@ -81,7 +130,9 @@ def test_invalid_degree(pxest, forest, degree):
         new_lnodes(pxest, forest, degree)
 
 
-@pytest.mark.parametrize("name", ["global_owned_count", "nonlocal_nodes", "element_nodes"])
+@pytest.mark.parametrize(
+    "name", ["global_owned_count", "nonlocal_nodes", "element_nodes", "face_code"]
+)
 def test_views(pxest, forest, name):
     """The arrays are read-only and keep the nodes alive."""
     lnodes = new_lnodes(pxest, forest, 1)

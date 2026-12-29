@@ -44,6 +44,16 @@ to_vertex(const Quadrants& self, int num_points, F point)
   return result;
 }
 
+Quadrants
+parent(const Quadrants& self)
+{
+  Quadrants result = self;
+  for (p4est_quadrant_t& q : result.quadrants)
+    if (q.level > 0)
+      p4est_quadrant_parent(&q, &q);
+  return result;
+}
+
 auto
 midpoint(const Quadrants& self)
 {
@@ -68,6 +78,9 @@ p4est4py::declare_quadrants(nb::module_& m)
   nb::class_<Quadrants>(
     m, "Quadrants", "Quadrants, with one array for each of their members.")
     .def("__len__", [](const Quadrants& self) { return self.quadrants.size(); })
+    .def("parent",
+         &parent,
+         "Parent of each quadrant, those of level 0 stay as they are.")
     .def("midpoint",
          &midpoint,
          "Midpoints in the space of the vertices of the connectivity.")
