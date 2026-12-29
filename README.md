@@ -33,6 +33,7 @@ pip install .
 
 - [demo/](demo) contains programs to start with.
 - [doc/design.md](doc/design.md) explains how the bindings are built.
+- [doc/installation.md](doc/installation.md#documentation) shows how to build the pages with the API.
 
 ## License
 
