@@ -1,5 +1,6 @@
 #include "array.h"
 #include "bindings.h"
+#include <algorithm>
 #include <nanobind/stl/optional.h>
 #include <optional>
 #include <stdexcept>
@@ -138,6 +139,46 @@ refine(Forest& self, const FlagsFunction& flags, bool recursive)
   return result;
 }
 
+auto
+coarsen(Forest& self, Flags flags)
+{
+  check_size(self, flags);
+  p4est_t* p = self.ptr.get();
+  const p4est_locidx_t old_num_quadrants = p->local_num_quadrants;
+  store_index(p);
+  p->user_pointer = &flags;
+  p4est_coarsen_ext(
+    p,
+    0,
+    0,
+    [](p4est_t* p, p4est_topidx_t, p4est_quadrant_t* children[]) -> int {
+      const auto& flags = *static_cast<const Flags*>(p->user_pointer);
+      return std::all_of(
+        children, children + P4EST_CHILDREN, [&](const p4est_quadrant_t* q) {
+          return flags(q->p.user_long);
+        });
+    },
+    nullptr,
+    inherit_index);
+  std::vector<p4est_locidx_t> first = stored_index(p);
+  first.push_back(old_num_quadrants);
+  return to_numpy(std::move(first));
+}
+
+auto
+balance(Forest& self, p4est_connect_type_t btype)
+{
+  p4est_t* p = self.ptr.get();
+  store_index(p);
+#ifdef P4_TO_P8
+  // p8est 2.8.8 misses neighbors at an edge that are four or more levels apart
+  if (btype == P8EST_CONNECT_EDGE)
+    p8est_balance_ext(p, P8EST_CONNECT_FACE, nullptr, inherit_index);
+#endif
+  p4est_balance_ext(p, btype, nullptr, inherit_index);
+  return to_numpy(stored_index(p));
+}
+
 /// Change of the partition, from src_gfq to dest_gfq
 struct Transfer
 {
@@ -248,6 +289,28 @@ p4est4py::declare_forest(nb::module_& m)
       "recursive"_a = false,
       "The same with a function that computes the array. If ``recursive``, "
       "this is repeated until no quadrant has a flag.")
+    .def("coarsen",
+         &coarsen,
+         "flags"_a.noconvert(),
+         "Replace quadrants by their parent if all of its children have a "
+         "flag and are on the same process. Collective.\n\n"
+         "The flags are those of :meth:`refine`. With the result ``first``, "
+         "the new quadrant ``i`` replaces the old ones "
+         "``first[i]:first[i + 1]``.")
+    .def(
+      "coarsen",
+      [](Forest& self, const FlagsFunction& flags) {
+        return coarsen(self, evaluate(self, flags));
+      },
+      "flags"_a,
+      "The same with a function that computes the array.")
+    .def("balance",
+         &balance,
+         "btype"_a,
+         "Divide quadrants until the levels of neighbors differ by at most "
+         "one. Collective.\n\n"
+         "The result is the index of the old quadrant that contains each new "
+         "one.")
     .def("partition",
          &partition,
          nb::kw_only(),
