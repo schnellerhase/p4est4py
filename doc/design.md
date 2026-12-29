@@ -6,8 +6,9 @@ This page is for those who want to judge or extend the bindings.
 
 The names are those of the C library without its prefix. The struct `p4est_connectivity_t` is the class `Connectivity`, its
 members are read-only properties, and `p4est_connectivity_new_brick` is the method `Connectivity.new_brick`. Only `p4est_t` has
-another name, `Forest`, and `Quadrants` is an array of `p4est_quadrant_t`. A function whose name ends in `_new` is the
-constructor. Arguments with a default value, such as `periodic_a`, need their keyword.
+another name, `Forest`. `Quadrants` is an array of `p4est_quadrant_t`, and `Transfer` holds the arguments that all functions
+`p4est_transfer_…` have in common. A function whose name ends in `_new` is the constructor. Arguments with a default value,
+such as `periodic_a`, need their keyword.
 
 ## 2D and 3D
 
@@ -39,10 +40,12 @@ forest, and the methods that change the forest return what is necessary to updat
 
 ```python
 u = u[forest.refine(flags)]
+transfer = forest.partition()
+u = transfer.fixed(u)
 ```
 
-Arrays as arguments are never converted, because this could change their values without a message. A wrong `dtype` is a
-`TypeError`.
+Flags, weights and other arguments of p4est are never converted to another `dtype`, because this could change their values
+without a message.
 
 ## Collective functions
 

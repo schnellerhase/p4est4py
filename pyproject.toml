@@ -96,4 +96,5 @@ banned-from = ["mpi4py.MPI", "numpy"]
 locale = "en-us"
 
 [tool.typos.default.extend-identifiers]
+NDArray = "NDArray"  # NumPy
 writeable = "writeable"  # NumPy
