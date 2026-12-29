@@ -31,6 +31,19 @@ The arrays of a connectivity are read-only views of the memory of p4est, without
 so does a forest. What changes with a forest is copied, for example `global_first_quadrant` and the quadrants, so older copies
 stay as they are.
 
+## Arrays instead of callbacks
+
+No Python code runs inside of p4est. Where p4est asks a callback about each quadrant, there is an array with one value for each
+local quadrant, or a function that computes the array from the `Quadrants`. User data are arrays as well, not stored in the
+forest, and the methods that change the forest return what is necessary to update them:
+
+```python
+u = u[forest.refine(flags)]
+```
+
+Arrays as arguments are never converted, because this could change their values without a message. A wrong `dtype` is a
+`TypeError`.
+
 ## Collective functions
 
 As in C, all processes have to call a collective function, with the same arguments. If one of them raises an exception, the
