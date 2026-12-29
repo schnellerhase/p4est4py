@@ -51,4 +51,18 @@ check_mpi4py()
       "select it with the environment variable MPI4PY_LIBMPI.");
   }
 }
+
+MPI_Comm*
+get_comm(nb::handle object) noexcept
+{
+  return PyObject_TypeCheck(object.ptr(), &PyMPIComm_Type)
+           ? PyMPIComm_Get(object.ptr())
+           : nullptr;
+}
+
+nb::handle
+new_comm(MPI_Comm comm) noexcept
+{
+  return PyMPIComm_New(comm);
+}
 } // namespace p4est4py

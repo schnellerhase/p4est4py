@@ -70,6 +70,7 @@ NB_MODULE(p8est, m)
     nb::cast(P4EST_CONNECT_FULL);
 
   declare_connectivity(m);
+  declare_forest(m);
 
   m.def("version", &p4est_version, "Version of the p4est library in use.");
 }

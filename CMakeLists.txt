@@ -31,6 +31,7 @@ foreach(module IN ITEMS p4est p8est)
     NB_SUPPRESS_WARNINGS
     NOMINSIZE
     cpp/connectivity.cpp
+    cpp/forest.cpp
     cpp/module.cpp
     cpp/mpi_comm.cpp
   )
