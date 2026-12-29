@@ -44,6 +44,40 @@ def test_periodic(pxest, axis):
     np.testing.assert_array_equal(connectivity.tree_to_face, [faces])
 
 
+def test_from_arrays(pxest, connectivity):
+    """The same trees in another order, with an array that is not contiguous."""
+    other = pxest.Connectivity(connectivity.vertices, connectivity.tree_to_vertex[::-1])
+    assert other.is_valid()
+    np.testing.assert_array_equal(other.vertices, connectivity.vertices)
+    np.testing.assert_array_equal(other.tree_to_vertex, connectivity.tree_to_vertex[::-1])
+    np.testing.assert_array_equal(other.tree_to_tree, 1 - connectivity.tree_to_tree[::-1])
+    np.testing.assert_array_equal(other.tree_to_face, connectivity.tree_to_face[::-1])
+
+
+def test_rotated_trees():
+    """The second tree is rotated by 90 degrees, its face 2 is on face 1 of the first one."""
+    vertices = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [2, 0, 0], [2, 1, 0]], float)
+    trees = np.array([[0, 1, 2, 3], [3, 1, 5, 4]], np.int32)
+    connectivity = p4est.Connectivity(vertices, trees)
+    np.testing.assert_array_equal(connectivity.tree_to_tree, [[0, 1, 0, 0], [1, 1, 0, 1]])
+    np.testing.assert_array_equal(connectivity.tree_to_face, [[0, 2 + 4, 2, 3], [0, 1, 1 + 4, 3]])
+
+
+def test_wrong_arrays(pxest):
+    vertices = np.zeros((pxest.CHILDREN, 3))
+    trees = np.arange(pxest.CHILDREN, dtype=np.int32)[None]
+    with pytest.raises(ValueError, match="does not exist"):
+        pxest.Connectivity(vertices, trees + 1)
+    with pytest.raises(ValueError, match="does not exist"):
+        pxest.Connectivity(vertices, trees - 1)
+    with pytest.raises(ValueError, match="positive"):
+        pxest.Connectivity(vertices, trees[:0])
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        pxest.Connectivity(vertices[:, :2], trees)
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        pxest.Connectivity(vertices, trees.astype(np.int64))
+
+
 @pytest.mark.parametrize("axis", [0, 1, 2])
 def test_no_trees(pxest, axis):
     if axis >= pxest.DIM:
