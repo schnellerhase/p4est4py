@@ -73,6 +73,50 @@ hanging_edge(const Lnodes& self)
   });
 }
 #endif
+
+sc_array_t
+wrap(const Lnodes& self,
+     const nb::ndarray<double, nb::ndim<1>, nb::c_contig, nb::device::cpu>&
+       node_data)
+{
+  const auto n = static_cast<std::size_t>(self->num_local_nodes);
+  if (node_data.shape(0) != n)
+    throw std::invalid_argument("There must be one value for each local node");
+  sc_array_t array;
+  sc_array_init_data(&array, node_data.data(), sizeof(double), n);
+  return array;
+}
+
+void
+share_owned(
+  const Lnodes& self,
+  const nb::ndarray<double, nb::ndim<1>, nb::c_contig, nb::device::cpu>&
+    node_data)
+{
+  sc_array_t array = wrap(self, node_data);
+  p4est_lnodes_share_owned(&array, self.get());
+}
+
+void
+share_sum(const Lnodes& self,
+          const nb::ndarray<double, nb::ndim<1>, nb::c_contig, nb::device::cpu>&
+            node_data)
+{
+  sc_array_t array = wrap(self, node_data);
+  p4est_lnodes_buffer_t* buffer = p4est_lnodes_share_all(&array, self.get());
+  for (std::size_t i = 0; i < self->sharers->elem_count; ++i) {
+    // The values of this process itself are not in the buffer
+    auto* received =
+      static_cast<sc_array_t*>(sc_array_index(buffer->recv_buffers, i));
+    auto* nodes =
+      &p4est_lnodes_rank_array_index(self->sharers, i)->shared_nodes;
+    for (std::size_t j = 0; j < received->elem_count; ++j) {
+      const auto node = *static_cast<p4est_locidx_t*>(sc_array_index(nodes, j));
+      node_data(node) += *static_cast<double*>(sc_array_index(received, j));
+    }
+  }
+  p4est_lnodes_buffer_destroy(buffer);
+}
 } // namespace
 
 void
@@ -104,6 +148,17 @@ p4est4py::declare_lnodes(nb::module_& m)
          "3: the same, and the edge also belongs to a hanging face, 4: inside "
          "of a larger face. Not valid for the degree -1.")
 #endif
+    .def("share_owned",
+         &share_owned,
+         "node_data"_a.noconvert(),
+         "Overwrite the values of nodes of other processes with those of the "
+         "owners. Collective.\n\n"
+         "The array has one value for each local node.")
+    .def("share_sum",
+         &share_sum,
+         "node_data"_a.noconvert(),
+         "Add the values of the other processes for each node. Collective.\n\n"
+         "The array has one value for each local node.")
     .def_prop_ro(
       "degree",
       [](const Lnodes& self) { return self->degree; },

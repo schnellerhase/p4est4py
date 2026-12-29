@@ -14,10 +14,15 @@ def new_lnodes(pxest, forest, degree):
     return pxest.Lnodes(forest, pxest.Ghost(forest, pxest.CONNECT_FULL), degree)
 
 
+def global_index(lnodes):
+    """Global index of each local node."""
+    index = lnodes.global_offset + np.arange(lnodes.owned_count)
+    return np.append(index, lnodes.nonlocal_nodes)
+
+
 def assert_one_to_one(lnodes, x):
     """Each node has one place and each place has one node, for all processes together."""
-    index = lnodes.global_offset + np.arange(lnodes.owned_count)
-    index = np.append(index, lnodes.nonlocal_nodes)[lnodes.element_nodes]
+    index = global_index(lnodes)[lnodes.element_nodes]
     rows = np.column_stack([index.ravel(), x.reshape(-1, 3)])
     rows = np.unique(np.concatenate(comm.allgather(rows)), axis=0)
     np.testing.assert_array_equal(rows[:, 0], range(lnodes.global_owned_count.sum()))
@@ -101,6 +106,37 @@ def test_part_of_edge(forest):
     quadrant, edge = np.nonzero((values >= 0) & (values < 4))
     corner = p8est.edge_corners[edge, values[quadrant, edge] % 2]
     np.testing.assert_array_equal(corner, child[quadrant])
+
+
+def test_share_owned(pxest, forest):
+    lnodes = new_lnodes(pxest, forest, 2)
+    index = global_index(lnodes)
+    u = np.where(np.arange(len(index)) < lnodes.owned_count, index, -1.0)
+    lnodes.share_owned(u)
+    np.testing.assert_array_equal(u, index)
+
+
+def test_share_sum(pxest, forest):
+    lnodes = new_lnodes(pxest, forest, 2)
+    index = global_index(lnodes)
+    u = index * (comm.rank + 1.0)
+    every = np.zeros(lnodes.global_owned_count.sum())
+    every[index] = u
+    lnodes.share_sum(u)
+    np.testing.assert_array_equal(u, comm.allreduce(every)[index])
+
+
+@pytest.mark.parametrize("name", ["share_owned", "share_sum"])
+def test_wrong_node_data(pxest, forest, name):
+    lnodes = new_lnodes(pxest, forest, 1)
+    share = getattr(lnodes, name)
+    with pytest.raises(ValueError, match="one value for each local node"):
+        share(np.zeros(lnodes.num_local_nodes + 1))
+    # A copy would be changed instead of these
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        share(np.zeros(lnodes.num_local_nodes, np.float32))
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        share(np.zeros((lnodes.num_local_nodes + 2, 2))[:, 0])
 
 
 def test_not_balanced(pxest, connectivity):
