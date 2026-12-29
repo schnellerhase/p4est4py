@@ -10,4 +10,4 @@ its prefix, so code for both dimensions can use one of them under a common name,
 
 from importlib.metadata import version
 
-__version__ = version("p4est4py")
+__version__: str = version("p4est4py")

@@ -25,10 +25,11 @@ format = [
   "ruff",
   "typos",
 ]
-lint = ["mypy"]
+lint = ["mypy", "pyrefly"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"
+build-dir = "build"
 wheel.packages = ["src/p4est4py"]
 
 [tool.pytest.ini_options]
@@ -42,6 +43,11 @@ faulthandler_exit_on_timeout = true
 packages = ["p4est4py"]
 strict = true
 disallow_any_unimported = true
+
+[tool.pyrefly]
+preset = "strict"
+project-includes = ["build/*.pyi", "src"]
+use-ignore-files = false  # .gitignore lists build/, the stubs would be skipped
 
 [tool.ruff]
 line-length = 100
