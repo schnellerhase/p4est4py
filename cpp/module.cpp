@@ -69,5 +69,7 @@ NB_MODULE(p8est, m)
   m.attr("CONNECT_FULL") = connect_type.attr("CONNECT_FULL") =
     nb::cast(P4EST_CONNECT_FULL);
 
+  declare_connectivity(m);
+
   m.def("version", &p4est_version, "Version of the p4est library in use.");
 }
