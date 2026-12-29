@@ -9,4 +9,5 @@ The programs are in the directory `demo/`. They run on any number of processes, 
 demos/demo_step1
 demos/demo_transfer
 demos/demo_step4
+demos/demo_plot
 ```
