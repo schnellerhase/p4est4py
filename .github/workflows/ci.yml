@@ -75,6 +75,8 @@ jobs:
       CXX: ${{ matrix.cxx }}
       P4EST_TAG: ${{ matrix.p4est }}
       P4EST_BUILD_TYPE: ${{ matrix.p4est-build-type }}
+      # MPI_Init of MPICH fails if UCX opens the network adapter (MANA) of some runners.
+      UCX_TLS: ^ib
       VTK_DEFAULT_OPENGL_WINDOW: vtkEGLRenderWindow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
