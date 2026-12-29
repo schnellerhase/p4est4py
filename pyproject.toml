@@ -27,6 +27,11 @@ format = [
   "typos",
 ]
 lint = ["mypy", "pyrefly"]
+doc = [
+  "myst-parser>=5",
+  "pydata-sphinx-theme>=0.20",
+  "sphinx>=9",
+]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"

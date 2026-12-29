@@ -60,3 +60,12 @@ After a change, install p4est4py again and run the tests:
 pip install .
 mpiexec -n 2 python -m mpi4py -m pytest
 ```
+
+## Documentation
+
+These pages are built with Python 3.14 or later:
+
+```shell
+pip install --group doc .
+sphinx-build doc doc/_build
+```

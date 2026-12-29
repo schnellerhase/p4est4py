@@ -205,11 +205,50 @@ jobs:
       - run: devcontainer up --workspace-folder .
       - run: devcontainer exec --workspace-folder . mpiexec -n 2 python -m mpi4py -m pytest -v
 
+  doc:
+    name: doc
+    needs: format
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      P4EST_TAG: v2.8.8
+      P4EST_BUILD_TYPE: Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install openmpi
+      - *install-p4est
+      - run: pip install --group doc .
+      - run: sphinx-build --fail-on-warning doc doc/_build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: doc/_build
+
+  doc-deploy:
+    name: doc-deploy
+    if: github.ref == 'refs/heads/main'
+    needs: doc
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
   # Single check for the branch protection.
   status-check:
     name: status-check
     if: always()
-    needs: [coverage, dev-container, format, lint, spack, test]
+    needs: [coverage, dev-container, doc, format, lint, spack, test]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
