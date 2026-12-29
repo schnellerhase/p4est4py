@@ -19,6 +19,7 @@ dependencies = ["mpi4py>=4.0", "numpy>=2.0"]
 
 [dependency-groups]
 test = ["pytest>=9"]
+coverage = ["coverage", "gcovr>=8.4"]
 format = [
   "clang-format",
   "gersemi",
@@ -38,6 +39,20 @@ addopts = "--strict-markers"
 # A process that waits for the others longer than this prints where, and ends the run
 faulthandler_timeout = 120
 faulthandler_exit_on_timeout = true
+
+[tool.coverage.run]
+parallel = true
+source_pkgs = ["p4est4py"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 95
+
+[tool.gcovr]
+search-path = ["build"]
+filter = ["cpp/"]
+merge-lines = true  # of template instances
+fail-under-line = "95"
 
 [tool.mypy]
 packages = ["p4est4py"]

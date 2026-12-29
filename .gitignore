@@ -20,6 +20,7 @@ compile_commands.json
 # Tools and their caches
 node_modules/
 .cache/
+.coverage*
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/

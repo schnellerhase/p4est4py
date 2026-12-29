@@ -107,6 +107,34 @@ jobs:
       - run: pytest
       - run: timeout 600 mpiexec -n 2 python -m mpi4py -m pytest -v
 
+  coverage:
+    name: coverage
+    needs: format
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env:
+      P4EST_TAG: v2.8.8
+      P4EST_BUILD_TYPE: Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: pip install openmpi
+      - *install-p4est
+      # With -O0 GCC reports the cleanup after exceptions as lines that never ran,
+      # and code that is inlined would be missing.
+      - run: >
+          pip install --verbose --group coverage --group test .
+          --config-settings cmake.build-type=Debug
+          --config-settings "cmake.define.CMAKE_CXX_FLAGS=--coverage -Og -fno-inline"
+      - run: timeout 600 mpiexec -n 2 coverage run -m mpi4py -m pytest -v
+      - run: gcovr
+      - run: coverage combine
+      - run: coverage report
+
   lint:
     name: lint
     needs: format
@@ -181,7 +209,7 @@ jobs:
   status-check:
     name: status-check
     if: always()
-    needs: [dev-container, format, lint, spack, test]
+    needs: [coverage, dev-container, format, lint, spack, test]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
