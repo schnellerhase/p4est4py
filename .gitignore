@@ -24,6 +24,10 @@ node_modules/
 .pytest_cache/
 .ruff_cache/
 
+# Spack environment
+/.github/spack/.spack-env/
+/.github/spack/spack.lock
+
 # Editors and OS
 .DS_Store
 .idea/

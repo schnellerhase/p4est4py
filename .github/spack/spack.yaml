@@ -1,0 +1,15 @@
+# Environment of the CI job "spack", builds the checked-out sources.
+spack:
+  specs:
+    - py-p4est4py@main
+  develop:
+    py-p4est4py:
+      spec: py-p4est4py@main
+      path: ../..
+  repos:
+    p4est4py: ../../spack/spack_repo/p4est4py
+  mirrors:
+    ml-linux: # the stack with the newest GCC for both x86_64 and aarch64
+      url: https://binaries.spack.io/v2026.06.0/ml-linux-$target_family
+      source: false
+  view: false

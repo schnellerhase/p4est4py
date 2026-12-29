@@ -30,3 +30,16 @@ cmake --install p4est-build
 
 The wheels of mpi4py usually work with the MPI library of the system. If they do not, compile mpi4py with
 `pip install --force-reinstall --no-cache-dir --no-binary mpi4py mpi4py`.
+
+## Spack
+
+The repository of p4est4py is also a package repository of Spack. The first command selects recipes with nanobind 2.15, which
+those of Spack 1.2 do not have:
+
+```shell
+spack repo update --tag v2026.10.1 builtin
+spack repo add --path spack/spack_repo/p4est4py https://github.com/schnellerhase/p4est4py.git
+spack install py-p4est4py
+```
+
+It has its own recipe of p4est, because that of Spack does not use CMake.
