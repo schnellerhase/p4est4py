@@ -10,4 +10,5 @@ demos/demo_step1
 demos/demo_transfer
 demos/demo_step4
 demos/demo_plot
+demos/demo_banner
 ```
