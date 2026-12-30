@@ -18,7 +18,8 @@ These are the rules for changes to p4est4py, for coding agents and for everyone 
 - `p4est4py.plot` is the only module that needs PyVista.
 - Never call Python from inside of p4est. Take an array with one value for each local quadrant, or a function that computes it from
   the `Quadrants`. Return what users need to update their own data: an array of indices or a `Transfer`.
-- An array argument with a fixed `dtype` gets `.noconvert()`, so values never change without a message.
+- An array argument with a fixed `dtype` or order gets `.noconvert()`, so values never change and nothing is copied without a
+  message.
 - Arguments with a default value need their keyword (`nb::kw_only()`).
 - Raise an exception if a size or a value is wrong, before p4est aborts or computes nonsense.
 - A check of the input must be cheap compared with the function. An expensive one is an `assert`, as in p4est, for example

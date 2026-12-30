@@ -57,13 +57,13 @@ p4est4py::declare_ghost(nb::module_& m)
          "Create the ghost layer of a forest. Collective.")
     .def("exchange_data",
          &exchange_data,
-         "data"_a,
+         "data"_a.noconvert(),
          nb::sig(
            "def exchange_data(self, data: numpy.typing.NDArray[typing.Any]) -> "
            "numpy.typing.NDArray[typing.Any]"),
          "Get the rows of the ghosts from their owners. Collective.\n\n"
-         "The array has one row for each local quadrant, the result one for "
-         "each ghost.")
+         "The array has one row for each local quadrant and must be "
+         "C-contiguous, the result has one row for each ghost.")
     .def_prop_ro(
       "btype",
       [](const Ghost& self) { return self.ptr->btype; },

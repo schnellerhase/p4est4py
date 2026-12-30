@@ -271,11 +271,12 @@ p4est4py::declare_forest(nb::module_& m)
     .def(
       "fixed",
       &transfer_fixed,
-      "src_data"_a,
+      "src_data"_a.noconvert(),
       nb::sig("def fixed(self, src_data: numpy.typing.NDArray[typing.Any]) -> "
               "numpy.typing.NDArray[typing.Any]"),
       "Send the rows of an array, one for each local quadrant before the "
-      "change, to the new owners of the quadrants. Collective.");
+      "change, to the new owners of the quadrants. Collective.\n\n"
+      "The array must be C-contiguous.");
 
   nb::class_<Forest>(m, "Forest", "Distributed forest of quadtrees or octrees.")
     .def(nb::new_(&new_forest),

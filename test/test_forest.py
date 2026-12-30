@@ -153,8 +153,6 @@ def test_partition(pxest, connectivity, dtype):
     v = transfer.fixed(u)
     assert v.dtype == dtype
     np.testing.assert_array_equal(v, data())
-    np.testing.assert_array_equal(transfer.fixed(np.asfortranarray(u)), v)
-    np.testing.assert_array_equal(transfer.fixed(u[:, 0]), v[:, 0])
     sizes = np.diff(forest.global_first_quadrant)
     assert sizes.max() - sizes.min() <= 1
     assert forest.checksum() == checksum
@@ -194,6 +192,11 @@ def test_wrong_rows(pxest, connectivity):
         transfer.fixed(np.array(1.0))
     with pytest.raises(TypeError, match="incompatible function arguments"):
         transfer.fixed(np.array([None]))
+    # A copy would be sent instead of these
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        transfer.fixed(np.zeros((2, 2), order="F"))
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        transfer.fixed(np.zeros((2, 2))[:, 0])
 
 
 def test_write_vtk(pxest, forest, tmp_path):
