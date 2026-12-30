@@ -13,7 +13,7 @@ namespace p4est4py {
 /// New array that takes over the memory of a vector, with rows of shape N
 template<nb::ssize_t... N, typename T>
 auto
-to_numpy(std::vector<T> values)
+to_numpy(std::vector<T>&& values)
 {
   auto* v = new std::vector<T>(std::move(values));
   const nb::capsule owner(
