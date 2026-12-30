@@ -97,7 +97,10 @@ inherit_index(p4est_t*,
 std::vector<p4est_locidx_t>
 stored_index(p4est_t* p)
 {
-  std::vector<p4est_locidx_t> result(p->local_num_quadrants);
+  std::vector<p4est_locidx_t> result;
+  // coarsen appends a value, which must not move the others
+  result.reserve(std::size_t(p->local_num_quadrants) + 1);
+  result.resize(p->local_num_quadrants);
   for_each_quadrant(
     p, [&result](auto, const p4est_quadrant_t& quadrant, auto i) {
       result[i] = static_cast<p4est_locidx_t>(quadrant.p.user_long);
