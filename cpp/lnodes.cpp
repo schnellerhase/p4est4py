@@ -1,5 +1,6 @@
 #include "array.h"
 #include "bindings.h"
+#include <cassert>
 #include <cstddef>
 #include <stdexcept>
 #include <string>
@@ -21,9 +22,8 @@ new_lnodes(const Forest& forest, const Ghost& ghost, int degree)
   if (degree == 0 or degree < -P4EST_DIM)
     throw std::invalid_argument("degree must be positive or between -" +
                                 std::to_string(P4EST_DIM) + " and -1");
-  if (!p4est_is_balanced(
-        p, degree == -1 ? P4EST_CONNECT_FACE : P4EST_CONNECT_ALMOST))
-    throw std::invalid_argument("The forest is not balanced");
+  assert(p4est_is_balanced(
+    p, degree == -1 ? P4EST_CONNECT_FACE : P4EST_CONNECT_ALMOST));
   return { p4est_lnodes_new(p, ghost.ptr.get(), degree), p4est_lnodes_destroy };
 }
 
@@ -132,6 +132,9 @@ p4est4py::declare_lnodes(nb::module_& m)
          "ghost"_a,
          "degree"_a,
          "Number the nodes of a balanced forest. Collective.\n\n"
+         "The forest has to be balanced with ``CONNECT_ALMOST``, for the "
+         "degree -1 with ``CONNECT_FACE``, or the nodes are wrong. Only a "
+         "debug build checks this. "
          "The ghost layer needs ``CONNECT_FULL``. A positive degree leads to "
          "``(degree + 1)**DIM`` nodes for each quadrant. With the degree -1 "
          "the nodes are the faces, with -2 also the edges (3D) or corners "

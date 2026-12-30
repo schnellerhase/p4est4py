@@ -139,15 +139,6 @@ def test_wrong_node_data(pxest, forest, name):
         share(np.zeros((lnodes.num_local_nodes + 2, 2))[:, 0])
 
 
-def test_not_balanced(pxest, connectivity):
-    forest = pxest.Forest(comm, connectivity)
-    forest.refine(lambda q: (q.which_tree == 0) & (q.level < 3) & (q.y == 0), recursive=True)
-    with pytest.raises(ValueError, match="not balanced"):
-        new_lnodes(pxest, forest, 1)
-    forest.balance(pxest.CONNECT_ALMOST)
-    new_lnodes(pxest, forest, 1)
-
-
 def test_wrong_ghost(pxest, connectivity, forest):
     other = pxest.Forest(comm, connectivity)
     with pytest.raises(ValueError, match="not that of the forest"):
