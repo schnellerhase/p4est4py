@@ -66,6 +66,7 @@ doc = [
   "pydata-sphinx-theme>=0.20",
   "sphinx>=9",
 ]
+sdist = ["build"]
 
 [tool.scikit-build]
 minimum-version = "build-system.requires"

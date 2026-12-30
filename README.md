@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://schnellerhase.github.io/p4est4py/"><img src="doc/banner.png" alt="p4est4py" width="100%"></a>
+  <a href="https://schnellerhase.github.io/p4est4py/"><img src="https://raw.githubusercontent.com/schnellerhase/p4est4py/main/doc/banner.png" alt="p4est4py" width="100%"></a>
 </p>
 
 <p align="center">
@@ -9,8 +9,8 @@
 <p align="center">
   <a href="https://github.com/schnellerhase/p4est4py/actions/workflows/ci.yml?query=branch%3Amain"><img src="https://img.shields.io/github/actions/workflow/status/schnellerhase/p4est4py/ci.yml?branch=main&label=ci" alt="State of the CI"></a>
   <a href="https://schnellerhase.github.io/p4est4py/"><img src="https://img.shields.io/badge/docs-online-001eff" alt="Documentation"></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fschnellerhase%2Fp4est4py%2Fmain%2Fpyproject.toml&color=00b0ff" alt="Versions of Python"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-ffa000" alt="License"></a>
+  <a href="https://github.com/schnellerhase/p4est4py/blob/main/pyproject.toml"><img src="https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fschnellerhase%2Fp4est4py%2Fmain%2Fpyproject.toml&color=00b0ff" alt="Versions of Python"></a>
+  <a href="https://github.com/schnellerhase/p4est4py/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-GPL--2.0--or--later-ffa000" alt="License"></a>
 </p>
 
 <p align="center">
@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <sub>p4est4py computed the banner in <a href="demo/demo_banner.py">demo_banner.py</a>: eight processes refine a forest around the letters, and each one has its own color.</sub>
+  <sub>p4est4py computed the banner in <a href="https://github.com/schnellerhase/p4est4py/blob/main/demo/demo_banner.py">demo_banner.py</a>: eight processes refine a forest around the letters, and each one has its own color.</sub>
 </p>
 
 ## Installation
@@ -49,7 +49,7 @@ The documentation is at [schnellerhase.github.io/p4est4py](https://schnellerhase
 - [Demos](https://schnellerhase.github.io/p4est4py/demos.html) are programs to start with.
 - [API](https://schnellerhase.github.io/p4est4py/api.html) lists the classes and functions of each module.
 - [Design](https://schnellerhase.github.io/p4est4py/design.html) explains how the bindings are built.
-- [AGENTS.md](AGENTS.md) has the rules for changes, read it before you open a pull request.
+- [AGENTS.md](https://github.com/schnellerhase/p4est4py/blob/main/AGENTS.md) has the rules for changes, read it before you open a pull request.
 
 ## License
 
