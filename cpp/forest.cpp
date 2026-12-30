@@ -246,6 +246,18 @@ checksum(const Forest& self)
     throw std::runtime_error("p4est is built without zlib");
   return p4est_checksum(self.ptr.get());
 }
+
+/// The steps of p4est_vtk_write_file, which aborts if it cannot write a file
+void
+write_vtk(const Forest& self, const char* filename)
+{
+  p4est_vtk_context_t* cont = p4est_vtk_context_new(self.ptr.get(), filename);
+  cont = p4est_vtk_write_header(cont);
+  if (cont != nullptr)
+    cont = p4est_vtk_write_cell_dataf(cont, 1, 1, 1, 0, 0, 0, cont);
+  if (cont == nullptr or p4est_vtk_write_footer(cont) != 0)
+    throw std::runtime_error("The VTK files could not be written");
+}
 } // namespace
 
 void
@@ -327,6 +339,14 @@ p4est4py::declare_forest(nb::module_& m)
     .def("checksum",
          &checksum,
          "Checksum that does not depend on the partition. Collective.")
+    .def("write_vtk",
+         &write_vtk,
+         "filename"_a,
+         "Write the quadrants with their tree, level and process to VTK "
+         "files. Collective.\n\n"
+         "Each process writes ``filename_0000.vtu`` with its number, the "
+         "first one also ``filename.pvtu`` and ``filename.visit`` for all of "
+         "them. The quadrants are drawn at 0.95 of their size.")
     .def_prop_ro(
       "mpicomm",
       [](const Forest& self) { return Comm{ self.ptr->mpicomm }; },
