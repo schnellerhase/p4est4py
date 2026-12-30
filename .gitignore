@@ -32,6 +32,7 @@ node_modules/
 *.pvtu
 *.visit
 *.vtu
+!/doc/banner.png
 
 # Spack environment
 /.github/spack/.spack-env/
