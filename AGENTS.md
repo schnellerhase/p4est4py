@@ -21,6 +21,8 @@ These are the rules for changes to p4est4py, for coding agents and for everyone 
 - An array argument with a fixed `dtype` gets `.noconvert()`, so values never change without a message.
 - Arguments with a default value need their keyword (`nb::kw_only()`).
 - Raise an exception if a size or a value is wrong, before p4est aborts or computes nonsense.
+- A check of the input must be cheap compared with the function. An expensive one is an `assert`, as in p4est, for example
+  `p4est_is_balanced` in `Lnodes`.
 - Docstrings are short and do not repeat the signature, which is in the stubs. They contain "Collective." if all processes have
   to call the function.
 
