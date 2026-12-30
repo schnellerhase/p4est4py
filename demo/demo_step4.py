@@ -1,7 +1,8 @@
 """Poisson's equation with linear finite elements, after p4est_step4.c and p8est_step4.c.
 
 The forest has hanging nodes. Their value is the mean of the values at the nodes of the larger face
-or edge. The results are those of the programs in C. Run it with::
+or edge. The results are those of the programs in C, which also write the forest to VTK files, here
+``step4-2d.pvtu`` and ``step4-3d.pvtu``. Run it with::
 
     mpiexec -n 3 python -m mpi4py demo_step4.py
 """
@@ -62,6 +63,7 @@ def interpolation(pxest, lnodes):
 
 def solve_poisson(pxest):
     dim, forest = pxest.DIM, refined_forest(pxest)
+    forest.write_vtk(f"step4-{dim}d")
     lnodes = pxest.Lnodes(forest, pxest.Ghost(forest, pxest.CONNECT_FULL), 1)
     q, nodes, owned = forest.quadrants, lnodes.element_nodes, slice(lnodes.owned_count)
     transform = interpolation(pxest, lnodes)

@@ -194,3 +194,36 @@ def test_wrong_rows(pxest, connectivity):
         transfer.fixed(np.array(1.0))
     with pytest.raises(TypeError, match="incompatible function arguments"):
         transfer.fixed(np.array([None]))
+
+
+def test_write_vtk(pxest, forest, tmp_path):
+    """The file of each process has its quadrants, in their order."""
+    pv = pytest.importorskip("pyvista")
+    name = comm.bcast(tmp_path) / "forest"
+    forest.write_vtk(str(name))
+    quadrants = forest.quadrants
+    grid = pv.read(f"{name}_{comm.rank:04d}.vtu")
+    size = grid.compute_cell_sizes()["Area" if pxest.DIM == 2 else "Volume"]
+    # The points are stored as float32
+    np.testing.assert_allclose(grid.cell_centers().points, quadrants.midpoint(), atol=1e-6)
+    np.testing.assert_allclose(size, (0.95 * 0.5**quadrants.level) ** pxest.DIM, rtol=1e-5)
+    np.testing.assert_array_equal(grid["treeid"], quadrants.which_tree)
+    np.testing.assert_array_equal(grid["level"], quadrants.level)
+    np.testing.assert_array_equal(grid["mpirank"], comm.rank)
+    comm.Barrier()  # until all files are written
+    assert pv.read(f"{name}.pvtu").n_cells == forest.global_num_quadrants
+
+
+def test_write_vtk_no_quadrants(pxest, connectivity, tmp_path):
+    """With more than two processes some have no quadrants."""
+    pv = pytest.importorskip("pyvista")
+    name = comm.bcast(tmp_path) / "forest"
+    forest = pxest.Forest(comm, connectivity)
+    forest.write_vtk(str(name))
+    assert pv.read(f"{name}_{comm.rank:04d}.vtu").n_cells == forest.local_num_quadrants
+
+
+def test_write_vtk_error(pxest, connectivity, tmp_path):
+    forest = pxest.Forest(comm, connectivity)
+    with pytest.raises(RuntimeError, match="could not be written"):
+        forest.write_vtk(str(tmp_path / "missing" / "forest"))

@@ -1,7 +1,8 @@
 """Data on a forest that follows a moving ring.
 
 In every step the forest is coarsened where the ring was, refined where it is now, and distributed
-evenly again. The data follow the quadrants. Run it with::
+evenly again. The data follow the quadrants. Each step writes VTK files with the levels and the
+processes of the quadrants, ParaView opens ``transfer-..pvtu`` as an animation. Run it with::
 
     mpiexec -n 3 python -m mpi4py demo_transfer.py
 """
@@ -46,6 +47,7 @@ for step in range(11):
     u = u[forest.balance(p4est.CONNECT_FULL)]
 
     u = forest.partition().fixed(u)
+    forest.write_vtk(f"transfer-{step:02d}")
 
     assert np.isclose(integral(u), initial, rtol=1e-12, atol=0)
     if comm.rank == 0:

@@ -1,7 +1,9 @@
 """Small quadrants around a circle and small octants around a sphere, similar to p4est_step1.c.
 
 The forest is refined level by level and distributed evenly after each step. The pictures
-``step1-2d.png`` and ``step1-3d.png`` show which process has which quadrants. Run it with::
+``step1-2d.png`` and ``step1-3d.png`` show which process has which quadrants. As in the C program,
+the forest is also written to VTK files, ParaView opens ``step1-2d.pvtu`` and ``step1-3d.pvtu``.
+Run it with::
 
     mpiexec -n 3 python -m mpi4py demo_step1.py
 """
@@ -26,6 +28,7 @@ for pxest in p4est, p8est:
     volume = comm.allreduce(np.sum(0.5 ** (pxest.DIM * forest.quadrants.level)))
     assert volume == 1
 
+    forest.write_vtk(f"step1-{pxest.DIM}d")
     corners = comm.gather(forest.quadrants.corners())
     if comm.rank == 0:
         print(f"{pxest.DIM}D: quadrants per process {np.diff(forest.global_first_quadrant)}")

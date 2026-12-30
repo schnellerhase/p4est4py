@@ -27,8 +27,11 @@ node_modules/
 .pytest_cache/
 .ruff_cache/
 
-# Pictures of the demos
+# Output of the demos
 *.png
+*.pvtu
+*.visit
+*.vtu
 
 # Spack environment
 /.github/spack/.spack-env/

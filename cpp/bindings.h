@@ -7,6 +7,7 @@
 #include <p4est_extended.h>
 #include <p4est_ghost.h>
 #include <p4est_lnodes.h>
+#include <p4est_vtk.h>
 #else
 #include <p4est_to_p8est.h>
 #include <p8est_algorithms.h>
@@ -15,6 +16,7 @@
 #include <p8est_extended.h>
 #include <p8est_ghost.h>
 #include <p8est_lnodes.h>
+#include <p8est_vtk.h>
 #endif
 
 #include "mpi_comm.h"
