@@ -51,6 +51,11 @@ def test_wrong_rows(pxest, forest):
     ghost = pxest.Ghost(forest, pxest.CONNECT_FULL)
     with pytest.raises(ValueError, match="one row for each quadrant"):
         ghost.exchange_data(np.zeros(forest.local_num_quadrants + 1))
+    # A copy would be sent instead of these
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        ghost.exchange_data(np.zeros((2, 2), order="F"))
+    with pytest.raises(TypeError, match="incompatible function arguments"):
+        ghost.exchange_data(np.zeros((2, 2))[:, 0])
 
 
 def test_changed_forest(pxest, forest):

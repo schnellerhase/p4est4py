@@ -53,7 +53,8 @@ def forest(
         The plotter.
     """
     plotter = plotter or pv.Plotter()
-    corners = forest.quadrants.corners()
+    quadrants = forest.quadrants
+    corners = quadrants.corners()
     if ghost is not None:
         corners = np.append(corners, ghost.ghosts.corners(), axis=0)
     if lnodes is None:
@@ -61,7 +62,7 @@ def forest(
         num_owned = forest.local_num_quadrants
     else:
         _draw(plotter, corners, "lightgrey")
-        entities = _nodes(forest, lnodes)
+        entities = _nodes(lnodes, corners[: len(quadrants)], quadrants.parent().corners())
         num_owned = lnodes.owned_count
     for number, corners in entities:
         text = number if labels is None else labels[number]
@@ -91,9 +92,14 @@ def grid(corners: npt.NDArray[np.float64]) -> pv.UnstructuredGrid:
     return pv.UnstructuredGrid({cell_type: cells}, corners.reshape(-1, 3))
 
 
-def _nodes(forest: Forest, lnodes: Lnodes) -> _Entities:
-    """Local number and corners of each node, for faces, edges and corners in turn."""
-    module = p4est if isinstance(forest, p4est.Forest) else p8est
+def _nodes(
+    lnodes: Lnodes, quadrants: npt.NDArray[np.float64], parents: npt.NDArray[np.float64]
+) -> _Entities:
+    """Local number and corners of each node, for faces, edges and corners in turn.
+
+    The arrays are the corners of the local quadrants and of their parents.
+    """
+    module = p4est if isinstance(lnodes, p4est.Lnodes) else p8est
     dim, degree = module.DIM, lnodes.degree
     unit = np.arange(2**dim)[:, None] >> np.arange(dim) & 1  # corners of the unit square or cube
     sides = [(unit[module.face_corners], lnodes.hanging_face() >= 0)]
@@ -107,7 +113,6 @@ def _nodes(forest: Forest, lnodes: Lnodes) -> _Entities:
     else:
         shapes = [*(side for side, _ in sides), unit[:, None]][:-degree]
 
-    quadrants, parents = forest.quadrants.corners(), forest.quadrants.parent().corners()
     end = 0
     for shape in shapes:
         start, end = end, end + len(shape)

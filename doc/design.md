@@ -50,7 +50,7 @@ u = transfer.fixed(u)
 ```
 
 Flags, weights and other arguments of p4est are never converted to another `dtype`, because this could change their values
-without a message.
+without a message. User data are never copied to another order either, they have to be C-contiguous.
 
 ## Collective functions
 
