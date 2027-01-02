@@ -67,6 +67,13 @@ These are the rules for changes to p4est4py, for coding agents and for everyone 
 - The matrix and the names of the jobs have the order p4est, compiler, MPI, Python, operating system.
 - The version of p4est is also in `.devcontainer/Dockerfile`, `doc/installation.md` and `spack/`.
 
+## Releases
+
+- A tag `v1.2.3` publishes the source distribution to PyPI, once all jobs have passed. It has to be the `version` in `pyproject.toml`.
+- There are no wheels. p4est gives each release a new version of its shared library, so a wheel would have to contain p4est, and
+  would then only work with the MPI library that it was built with.
+- PyPI shows the README, so its links and images are absolute.
+
 ## Commands
 
 [doc/installation.md](doc/installation.md) explains how to install p4est. Install p4est4py again after each change, also of a Python
