@@ -1,0 +1,15 @@
+{
+   glibc loses lists of dependencies and scopes in dlopen
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   ...
+   fun:dl_open_worker_begin
+}
+{
+   Mesa loses memory of its software renderer
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:calloc
+   obj:*/libgallium-*.so
+}
