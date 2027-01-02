@@ -195,6 +195,12 @@ jobs:
       - run: spack -e .github/spack audit packages p4est py-p4est4py
       - run: spack -e .github/spack install
       - run: spack -e .github/spack test run --fail-fast py-p4est4py
+      - shell: spack-bash {0}
+        run: |
+          spack env activate .github/spack
+          spack load py-p4est4py py-pytest
+          pytest
+          mpiexec -n 2 python -m mpi4py -m pytest -v
 
   dev-container:
     name: dev-container (${{ matrix.os }})

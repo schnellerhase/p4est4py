@@ -2,6 +2,7 @@
 spack:
   specs:
     - py-p4est4py@main
+    - py-pytest
   develop:
     py-p4est4py:
       spec: py-p4est4py@main
