@@ -23,7 +23,7 @@ class PyP4est4py(PythonPackage):
     depends_on("py-scikit-build-core@0.12:", type="build")
 
     depends_on("mpi")
-    depends_on("p4est@2.8.7: +mpi")
+    depends_on("p4est@2.8.7: +mpi build_system=cmake")
 
     with default_args(type=("build", "run")):
         depends_on("python@3.11:")

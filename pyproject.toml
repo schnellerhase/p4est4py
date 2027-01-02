@@ -126,6 +126,7 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 "!src/**.py" = ["D"]  # no docstring linting
 "spack/**.py" = ["F403", "F405"]  # from spack.package import *
+"spack/**/p4est/package.py" = ["I", "UP"]  # as in the recipe of Spack
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
