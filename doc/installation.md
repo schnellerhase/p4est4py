@@ -44,7 +44,7 @@ spack repo add --path spack/spack_repo/p4est4py https://github.com/schnellerhase
 spack install py-p4est4py
 ```
 
-It has its own recipe of p4est, because that of Spack does not use CMake.
+It has its own recipe of p4est: that of Spack, with a build by CMake in addition.
 
 ## Development container
 
